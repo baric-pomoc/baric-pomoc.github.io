@@ -6,7 +6,7 @@ const [work, mode, h, out, ...r] = process.argv.slice(2), FPS = 24, T = { '.js':
   await new Promise(k => srv.listen(0, k));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage();
   p.on('pageerror', e => { console.error('PAGE', e.message, e.stack); process.exit(1); }); p.on('console', m => m.type() === 'error' && console.error('CONSOLE', m.text().slice(0, 1500)));
-  await p.goto(`http://localhost:${srv.address().port}/?h=${h}`); await p.waitForFunction('window.ready', null, { timeout: 60000 });
+  await p.goto(`http://localhost:${srv.address().port}/?h=${h}${process.env.THUMB ? '&thumb=1' : ''}`); await p.waitForFunction('window.ready', null, { timeout: 60000 });
   const shot = t => p.evaluate(t => { frame(t); return document.getElementById('c').toDataURL('image/jpeg', .95).slice(23); }, t).then(s => Buffer.from(s, 'base64'));
   if (mode === 'still') { fs.mkdirSync(out, { recursive: true }); for (const t of r) { const a = Date.now(); fs.writeFileSync(`${out}/${String(t).padStart(6, '0')}.jpg`, await shot(+t)); console.log(t, Date.now() - a, 'ms'); } }
   else { const [a, z] = r.map(Number), ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', FPS, '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-threads', '1', '-crf', '16', '-pix_fmt', 'yuv420p', '-r', FPS, out + '.part.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] }); const done = new Promise(k => ff.on('close', k));

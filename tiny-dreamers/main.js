@@ -84,9 +84,9 @@ lesson({ t: 55, set: 'red', color: 'red', name: 'star', make: P.star, hs: 1.05, 
   fx(u, ob) { const b = prop('bushR', () => P.bush(rng(4), 0x86c06a, 1.15, 420)); b.visible = u < 9.4; b.position.set(.35, 0, -.55); b.rotation.z = Math.sin(u * 14) * .025 * ss(4, 5, u) * (1 - ss(6.8, 7.3, u)); if (u < 9.4) { const k = ss(6.2, 7.3, u); ob.position.set(.35, .62 + k * .95, -.62 + k * .75); ob.rotation.set(0, (1 - k) * 2.5 + Math.sin(u * 1.5) * .2, 0); ob.scale.setScalar(.75 + k * .15); hal(V(.35, .75 + k * .85, -.5 + k * .3), 0xff5a4a, 1.7 + .25 * Math.sin(u * 4) + k * .5, .75); burst(ob.position, (u - 6.4) / 1.4, 1.5); } } });
 lesson({ t: 87, set: 'blue', color: 'blue', name: 'balloon', make: P.balloon, hs: 1, dy: .15, speaker: 'pogo', ex: [['theo', 'sky', .95], ['mira', 'ocean', .95]],
   cast: { theo: { pos: L0([-3.8, -.2], [-1.75, -.2, 1.8]), act: [[0, 'idle'], [1.4, 'upPoint'], [4, 'up'], [8, 'giggle']], yaw: [[0, .4]] }, mira: { pos: L0([-3, .4], [-.95, .2, 1.9]), act: [[0, 'up'], [8, 'giggle']], yaw: [[0, .3]] }, pogo: { pos: [[0, 3.4, .4], [2, .55, .35], [3.4, .55, .35], [7.2, 1.0, .35]], act: [[0, 'idle'], [2.2, 'up'], [3.45, 'jumpcatch'], [7.6, 'think']], yaw: [[0, 0]] }, nib: { pos: [[0, -2, 1.1], [1.6, -.15, 1.0]], act: [[0, 'up'], [7.8, 'giggle']], yaw: [[0, .25]] }, mallow: { pos: [[0, 4.4, -.4], [2, 2.25, -.35]], act: [[0, 'upPoint'], [4, 'up'], [8, 'giggle']], yaw: [[0, -.4]] } },
-  eyes: [[0, u => balP(u)], [8, 'pogo']], shots: [[0, [.2, 1.5, 7.8], [.2, 1.75, 0], [.2, 1.4, 7.2], [.2, 1.7, 0]], [3.3, [.5, 1.1, 7.0], [.5, 1.6, 0], [.5, 1.05, 6.6], [.55, 1.6, 0]], [7.7, [.2, 1.3, 5.8], [.25, .95, 0], [.2, 1.3, 5.3], [.25, .95, 0]]],
+  eyes: [[0, u => balP(u)], [8, 'pogo']], shots: [[0, [.2, 1.5, 7.8], [.2, 1.75, 0], [.2, 1.4, 7.2], [.2, 1.7, 0]], [3.3, [.5, 1.1, 7.0], [.5, 1.6, 0], [.5, 1.05, 6.6], [.55, 1.6, 0]], [7.7, [.2, 1.4, 7.0], [.3, 1.5, 0], [.2, 1.4, 6.6], [.3, 1.5, 0]]],
   fx(u, ob) { if (u < 9.4) { ob.position.copy(balP(u)); ob.rotation.z = Math.sin(u * 1.6) * .14; } } });
-function balP(u) { const j = Math.max(0, Math.sin(clamp((u - 3.45) * .75 % 1.0) * Math.PI)) * (u > 3.45 && u < 7.4 ? .3 : 0); return V(lerp(-3.2, .55, ss(0, 3.2, u)) + ss(3.4, 7.2, u) * .45 + Math.sin(u) * .1, 2.15 + Math.sin(u * 1.5) * .1 + j + ss(7.6, 9.4, u) * .9, .2); }
+function balP(u) { const j = Math.max(0, Math.sin(clamp((u - 3.45) * .75 % 1.0) * Math.PI)) * (u > 3.45 && u < 7.4 ? .3 : 0); return V(lerp(-3.2, .55, ss(0, 3.2, u)) + ss(3.4, 7.2, u) * .45 + Math.sin(u) * .1, 2.15 + Math.sin(u * 1.5) * .1 + j + ss(7.6, 9.4, u) * .1, .2); }
 lesson({ t: 119, set: 'yellow', color: 'yellow', name: 'flower', make: () => P.flower(), hs: 1.18, dy: -1.32, hero: V(.8, 1.2, .3), speaker: 'mallow', ex: [['nib', 'sun', .9], ['pogo', 'banana', 1]],
   cast: { theo: { pos: L0([-4.2, .2], [-1.0, .1, 2.6]), act: [[0, 'idle'], [3, 'point'], [6, 'idle'], [7.4, 'wow']], yaw: [[0, .8]] }, mira: { pos: L0([-3.4, .5], [-1.8, .35, 1.6]), act: [[0, 'wave2'], [2.8, 'idle'], [7.4, 'wow']], yaw: [[0, .5]] }, pogo: { pos: [[0, 3.6, .2], [2.6, 1.6, .1]], act: [[0, 'hop'], [2.8, 'idle'], [7.4, 'wow']], yaw: [[0, -.7]] }, nib: { pos: [[0, 3.2, .9], [3, 1.05, .8]], act: [[0, 'idle'], [7.4, 'cheer']], yaw: [[0, -.7]] }, mallow: { pos: [[0, 4.8, -.4], [2.8, 2.45, -.35]], act: [[0, 'idle'], [6, 'upPoint'], [8.2, 'idle']], yaw: [[0, -.7]] } },
   eyes: [[0, 'cam'], [2.6, V(.3, .8, 0)], [6, V(.3, 2.6, 0)], [7.3, V(.3, 1, 0)]], shots: [[0, [.2, 1.9, 7.8], [.2, 1.1, 0], [.2, 1.6, 6.8], [.25, 1, 0]], [3.2, [.2, 1.3, 5.2], [.25, .85, 0], [.25, 1.25, 4.7], [.3, .85, 0]], [6.2, [.3, 1.4, 4.3], [.3, .9, 0], [.3, 1.35, 3.7], [.3, .9, 0]]],
@@ -119,7 +119,7 @@ function castAt(s, t) { const u = t - s.t, f = Math.min(5759, Math.round(t * FPS
     const yi = k.yaw ? pick(k.yaw, u) : 0, y0 = k.yaw ? lerp(k.yaw[Math.max(0, yi - 1)][1], k.yaw[yi][1], ss(0, .5, u - k.yaw[yi][0])) : -x * .08; let yaw = lerp(y0, clamp(Math.atan2(vx, vz || .001), -1.35, 1.35), mv);
     const i = pick(k.act, u), st = { act: k.act[i][1], prev: k.act[Math.max(0, i - 1)][1], k: clamp((u - k.act[i][0]) / .35), x, z, yaw, move: mv };
     const E = VO.env[n] || [], hold = u >= 9.4 && u < 9.8 && s.color; if (hold) st.k = 1; st.talk = (E[f] || 0) * .85; st.talkOn = clamp(((E[f - 3] || 0) + (E[f + 3] || 0) + (E[f] || 0)) * 1.2);
-    let lx = 0, ly = 0; for (let j = 0; j < 5; j++) { const g = target(s, n, Math.max(s.color && u >= 9.4 ? 9.4 : 0, u - j * .07)), hy = HY[n], dx = g.x - x, dz = g.z - z, a = Math.atan2(dx, dz) - yaw; lx += clamp(Math.atan2(Math.sin(a), Math.cos(a)), -.95, .95) / 5; ly += clamp(-Math.atan2(g.y - hy, Math.hypot(dx, dz) + .3), -.7, .5) / 5; } st.look = [lx, ly];
+    let lx = 0, ly = 0; for (let j = 0; j < 5; j++) { const g = target(s, n, Math.max(s.color && u >= 9.4 ? 9.4 : 0, u - j * .07)), hy = HY[n], dx = g.x - x, dz = g.z - z, a = Math.atan2(dx, dz) - yaw; lx += clamp(Math.atan2(Math.sin(a), Math.cos(a)), -.95, .95) / 5; ly += clamp(-Math.atan2(g.y - hy, Math.hypot(dx, dz) + .3), -.7, .5) / 5; } st.look = [lx, ly]; if (THUMB) st.talk = .62;
     poseChar(c, t, st); } }
 
 /* ---- 2D overlay ---- */
@@ -148,8 +148,12 @@ function overlay(t, s) { const u = t - s.t; hud(t);
   const fd = Math.max(1 - ss(0, .9, t), ss(239.3, 239.95, t)); if (fd > 0) { X.fillStyle = `rgba(255,248,232,${fd})`; X.fillRect(0, 0, W, H); } }
 
 /* ---- frame ---- */
+// Thumbnail: ?thumb=1 stages one hero picture instead of the timeline.
+const TH = { theo: [-1.95, .1, 'cheer'], mira: [-.95, .5, 'wave2'], nib: [.02, 1.15, 'cheer'], pogo: [.95, .45, 'cheer'], mallow: [2.05, .05, 'idle'] };
+const THUMB = q.get('thumb') && { t: 0, set: 'wood', eyes: [[0, 'cam']], shots: [[0, [0, 1.35, 5.85], [0, 1.43, 0], [0, 1.35, 5.85], [0, 1.43, 0]]], cast: Object.fromEntries(NAMES.map(n => [n, { pos: [[0, TH[n][0], TH[n][1]]], act: [[0, TH[n][2]]], yaw: [[0, -TH[n][0] * .1]] }])),
+  fx() { hal(V(0, 1.5, -1.2), 0xfff3c0, 6.5, .8); [[-2.6, 2.0, .8, .25], [-1.42, 2.03, .6, 0], [0, 1.28, .8, 0], [1.5, 2.02, .72, -.2], [2.5, 2.0, .8, -.2]].forEach(([x, y, k, z], i) => { const g = prop('r_' + P.SHAPES[i][0], [P.star, P.balloon, () => P.flower(), P.leaf, P.butterfly][i]); g.visible = true; g.position.set(x, y, i === 2 ? -.2 : .1); g.scale.setScalar(k); g.rotation.set(0, 0, z); if (i === 4) g.userData.flap(.2); }); } };
 window.frame = t => {
-  let si = 0; while (si + 1 < SEG.length && SEG[si + 1].t <= t + 1e-6) si++; const s = SEG[si], u = t - s.t; U.time.value = t; useSet(s.set);
+  let si = 0; while (si + 1 < SEG.length && SEG[si + 1].t <= t + 1e-6) si++; const s = THUMB || SEG[si], u = t - s.t; U.time.value = t; useSet(s.set);
   const sh = s.shots[pick(s.shots, u)], nx = s.shots[pick(s.shots, u) + 1], end = nx ? nx[0] : (SEG[si + 1] ? SEG[si + 1].t : 240) - s.t, k = clamp((u - sh[0]) / (end - sh[0])), e = lerp(k, k * k * (3 - 2 * k), .7);
   camP.set(...sh[1]).lerp(V(...sh[3]), e); camL.set(...sh[2]).lerp(V(...sh[4]), e); cam.position.copy(camP).add(V(Math.sin(t * .5) * .03, Math.sin(t * .7) * .02, 0)); cam.lookAt(camL); cam.fov = sh[5] || 32; cam.updateProjectionMatrix();
   for (const n in PR) PR[n].visible = false; halo.visible = false; BU.forEach(b => b.visible = false); beam = 0;
@@ -164,6 +168,7 @@ window.frame = t => {
   // bloom + gentle vignette
   blX.globalCompositeOperation = 'copy'; blX.filter = `brightness(.82) contrast(1.9) blur(${3 * PX}px)`; blX.drawImage(out, 0, 0, W >> 3, H >> 3); X.globalCompositeOperation = 'screen'; X.globalAlpha = .26; X.drawImage(blC, 0, 0, W, H); X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1;
   const g = X.createRadialGradient(W / 2, H * .5, H * .55, W / 2, H * .5, H * 1.08); g.addColorStop(0, 'rgba(70,30,60,0)'); g.addColorStop(1, 'rgba(70,30,60,.3)'); X.fillStyle = g; X.fillRect(0, 0, W, H);
+  if (THUMB) { const c = ['red', 'blue', 'yellow', 'green', 'purple']; word('LEARN COLORS!', 640, 92, 142, i => HEX[c[(i - (i > 5)) % 5]], 9, 0); X.globalCompositeOperation = 'copy'; X.filter = 'saturate(1.22) contrast(1.06)'; X.drawImage(out, 0, 0); X.filter = 'none'; X.globalCompositeOperation = 'source-over'; return true; }
   overlay(t, s); return true;
 };
 window.ready = true;

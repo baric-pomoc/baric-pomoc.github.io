@@ -16,3 +16,5 @@ Rebuild: in a work folder `W`, create a Python venv `W/v` (`kokoro-onnx soundfil
 `voices-v1.0.bin` in `W/tts`, and `npm i three@0.180 @fontsource/fredoka` in `W/w`. Playwright and ffmpeg are also required. Then:
 
     ./run_voices.sh W && W/v/bin/python audio.py W/vo W && ./render_all.sh W
+
+Thumbnail: `THUMB=1 node render.js W still 1080 W/th 2.3`

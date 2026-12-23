@@ -8,6 +8,8 @@ const mouthIn = flat(0x7a1f2c, { side: THREE.DoubleSide }), tongueM = flat(0xf07
 // Point on the head ellipsoid (yaw, pitch in radians), lifted by k.
 const onHead = (h, yaw, pitch, k = 1) => V(Math.sin(yaw) * Math.cos(pitch) * h[0] * k, Math.sin(pitch) * h[1] * k, Math.cos(yaw) * Math.cos(pitch) * h[2] * k);
 
+// Mouth point: sits on whichever is further out, the head or the muzzle ellipsoid {c:[y,z], r:[x,y,z]}.
+const onMouth = (h, mz, yaw, pitch, k) => { const p = onHead(h, yaw, pitch, 1); if (mz) { const L = p.length(), d = p.clone().divideScalar(L), [rx, ry, rz] = mz.r, [cy, cz] = mz.c, A = (d.x / rx) ** 2 + (d.y / ry) ** 2 + (d.z / rz) ** 2, B = -(d.y * cy / ry ** 2 + d.z * cz / rz ** 2), C = (cy / ry) ** 2 + (cz / rz) ** 2 - 1, D = B * B - A * C; if (D > 0) p.setLength(Math.max(L, (-B + Math.sqrt(D)) / A)); } return p.multiplyScalar(k); };
 function strip(m, n) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
   const ix = []; for (let i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); g.setIndex(ix);
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; return o; }
@@ -30,20 +32,20 @@ function face(c, head, o) {
   }
   f.inn = strip(mouthIn, 21); f.ton = strip(tongueM, 21); f.lip = strip(lipM, 21); head.add(f.inn, f.ton, f.lip);
 }
-function setStrip(o, h, mu, fn, k) {
+function setStrip(o, h, mu, fn, k, mz) {
   const a = o.geometry.attributes.position, n = a.count / 2;
   for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1, [x, t, b] = fn(u);
-    for (const [j, y] of [[0, t], [1, b]]) { const p = onHead(h, x, mu + y, k); a.setXYZ(i * 2 + j, p.x, p.y, p.z); } }
+    for (const [j, y] of [[0, t], [1, b]]) { const p = onMouth(h, mz, x, mu + y, k); a.setXYZ(i * 2 + j, p.x, p.y, p.z); } }
   a.needsUpdate = true;
 }
 function poseFace(c, open, smile, blink, gx, gy, brow, t) {
   const f = c.face, { h, o } = f; smile *= 1.75; const w = o.mouthW * (1 - open * .2 + smile * .1), cv = .1 * smile * (o.mouthW / .42);
   const top = u => cv * (u * u - .55), E = u => Math.sqrt(Math.max(0, 1 - u * u));
   const D = (open * .3 + .004) * (o.mouthW / .42) * o.mouthH;
-  setStrip(f.inn, h, o.mouthPitch, u => [u * w, top(u) + D * .12 * E(u), top(u) - D * E(u)], o.mk);
-  setStrip(f.ton, h, o.mouthPitch, u => [u * w * .6, top(u * .6) - D * (.95 - .35 * E(u)), top(u * .6) - D * E(u * .6) * .97], o.mk + .006);
+  setStrip(f.inn, h, o.mouthPitch, u => [u * w, top(u) + D * .12 * E(u), top(u) - D * E(u)], o.mk, o.mz);
+  setStrip(f.ton, h, o.mouthPitch, u => [u * w * .6, top(u * .6) - D * (.95 - .35 * E(u)), top(u * .6) - D * E(u * .6) * .97], o.mk + .006, o.mz);
   f.ton.visible = open > .15;
-  setStrip(f.lip, h, o.mouthPitch, u => { const q = .02 * E(u * .97) + .004; return [u * w * 1.03, top(u) + D * .12 * E(u) + q, top(u) + D * .12 * E(u) - q * .4]; }, o.mk + .008);
+  setStrip(f.lip, h, o.mouthPitch, u => { const q = .02 * E(u * .97) + .004; return [u * w * 1.03, top(u) + D * .12 * E(u) + q, top(u) + D * .12 * E(u) - q * .4]; }, o.mk + .008, o.mz);
   for (const e of f.eyes) { e.hl.forEach(q => q.visible = blink < .45); e.gaze.rotation.set(-gy, gx, 0); e.lid.rotation.x = lerp(-.95 + (o.sleepy || 0), 1.45, blink); }
   for (const { b, s } of f.brows) { const p = onHead(h, s * o.eyeYaw * 1.03, o.eyePitch + o.eyeR / h[1] * 1.55 + brow * .1, 1.015); b.position.copy(p); b.rotation.set(-.3, s * o.eyeYaw, Math.PI / 2 + s * (.03 - brow * .07)); }
 }
@@ -109,7 +111,7 @@ function muzzleFace(c, sk, o) { face(c, sk, o); }
 function pogo() {
   const fur = mat(0xf2a65a, { rim: .5 }), cr = mat(0xfff0da, { rim: .4 }), pink = mat(0xffa9a4), vest = mat(0x3fb6b2);
   const o = { hip: .3, leg: .26, legX: .13, legR: .095, neck: .5, shoulder: [.19, .33], arm: [.15, .15], armR: .06, handR: .072, sleeveM: fur, handM: cr, thighM: fur, shinM: fur, foot: () => group(ball(cr, 0, .055, .1, .1, .058, .22), ball(pink, 0, .06, .3, .035, .025, .02, 1)),
-    head: [.33, .3, .3], eyeR: .087, eyeYaw: .4, eyePitch: .14, mouthW: .3, mouthH: 1.05, mouthPitch: -.38, mk: 1.13, cheekYaw: .88, cheekPitch: -.2, irisM: mat(0x3c7a4a, { roughness: .2 }), lidM: fur, browM: mat(0xb86a2a), cheekM: mat(0xff9a86, { rim: 0 }) };
+    head: [.33, .3, .3], eyeR: .087, eyeYaw: .4, eyePitch: .14, mouthW: .3, mouthH: 1.05, mouthPitch: -.38, mk: 1.012, mz: { c: [-.1, .1], r: [.225, .165, .24] }, cheekYaw: .88, cheekPitch: -.2, irisM: mat(0x3c7a4a, { roughness: .2 }), lidM: fur, browM: mat(0xb86a2a), cheekM: mat(0xff9a86, { rim: 0 }) };
   const c = rig('pogo', o), b = c.body, h = c.head;
   b.add(ball(fur, 0, .14, 0, .225, .28, .205), ball(cr, 0, .12, .06, .165, .215, .165), ball(cr, 0, .02, -.22, .1, .1, .1));
   b.add(mesh(blobs([[-.19, .16, .03, .075, .2, .17, .12], [.19, .16, .03, .075, .2, .17, -.12], [0, .18, -.09, .215, .21, .15]], 20), vest));
@@ -122,7 +124,7 @@ function pogo() {
 function nib() {
   const fur = mat(0xb9b4c6, { rim: .5 }), cr = mat(0xf7f0f0, { rim: .4 }), pink = mat(0xffb3bd), sc = mat(0xff9d4d);
   const o = { hip: .17, leg: .14, legX: .08, legR: .05, neck: .3, shoulder: [.115, .2], arm: [.09, .09], armR: .035, handR: .043, sleeveM: fur, handM: pink, thighM: fur, shinM: fur, foot: () => ball(pink, 0, .03, .05, .055, .032, .1),
-    head: [.235, .215, .215], eyeR: .069, eyeYaw: .4, eyePitch: .1, mouthW: .26, mouthH: 1.1, mouthPitch: -.42, mk: 1.12, cheekYaw: .85, cheekPitch: -.22, irisM: mat(0x4a3a6a, { roughness: .2 }), lidM: fur, browM: mat(0x7d7890), cheekM: mat(0xffa0a8, { rim: 0 }) };
+    head: [.235, .215, .215], eyeR: .069, eyeYaw: .4, eyePitch: .1, mouthW: .26, mouthH: 1.1, mouthPitch: -.42, mk: 1.012, mz: { c: [-.065, .085], r: [.145, .11, .165] }, cheekYaw: .85, cheekPitch: -.22, irisM: mat(0x4a3a6a, { roughness: .2 }), lidM: fur, browM: mat(0x7d7890), cheekM: mat(0xffa0a8, { rim: 0 }) };
   const c = rig('nib', o), b = c.body, h = c.head;
   b.add(ball(fur, 0, .08, 0, .145, .175, .13), ball(cr, 0, .07, .035, .105, .135, .11)); const s1 = mesh(new THREE.TorusGeometry(.09, .042, 12, 28), sc, 0, .215, .01); s1.rotation.x = Math.PI / 2; b.add(s1, at(caps(.034, .09, sc), .07, .14, .125, -.2, 0, .25));
   h.position.y = .22; const sk = group(); sk.position.y = .17; h.add(sk); c.skull = sk;
@@ -135,7 +137,7 @@ function nib() {
 function mallow() {
   const wool = mat(0xfff6ea, { rim: .5, roughness: .95 }), skin = mat(0xf6cfae), hoof = mat(0xa9826a), horn = mat(0xe0b98a);
   const o = { hip: .3, leg: .24, legX: .21, legR: .115, neck: .7, shoulder: [.42, .46], arm: [.17, .13], armR: .1, handR: .1, sleeveM: wool, handM: hoof, thighM: wool, shinM: skin, foot: () => ball(hoof, 0, .06, .03, .135, .075, .16),
-    head: [.36, .315, .31], eyeR: .078, eyeYaw: .4, eyePitch: .1, mouthW: .3, mouthH: 1, mouthPitch: -.42, mk: 1.075, cheekYaw: .82, cheekPitch: -.2, irisM: mat(0x4a5f8a, { roughness: .2 }), lidM: mat(0xeec2a0), browM: mat(0xe8d6c0), cheekM: mat(0xffa391, { rim: 0 }), sleepy: .3, browW: 1.4 };
+    head: [.36, .315, .31], eyeR: .078, eyeYaw: .4, eyePitch: .1, mouthW: .3, mouthH: 1, mouthPitch: -.42, mk: 1.012, mz: { c: [-.1, .12], r: [.235, .155, .215] }, cheekYaw: .82, cheekPitch: -.2, irisM: mat(0x4a5f8a, { roughness: .2 }), lidM: mat(0xeec2a0), browM: mat(0xe8d6c0), cheekM: mat(0xffa391, { rim: 0 }), sleepy: .3, browW: 1.4 };
   const c = rig('mallow', o), b = c.body, h = c.head, P = [[0, .26, 0, .43, .41, .38]]; let q = 0;
   for (let i = 0; i < 70; i++) { const y = 1 - 2 * (i + .5) / 70, r = Math.sqrt(1 - y * y); q += 2.39996; const s = .115 + .025 * Math.sin(i * 7); P.push([Math.cos(q) * r * .42, .26 + y * .4, Math.sin(q) * r * .37, s, s, s]); } b.add(mesh(blobs(P, 12), wool));
   h.position.y = .56; const sk = group(); sk.position.y = .27; h.add(sk); c.skull = sk; sk.add(ball(skin, 0, 0, .02, ...o.head), ball(mat(0xfadcc0), 0, -.1, .12, .235, .155, .215), ball(mat(0xe89a8a), 0, -.02, .335, .05, .032, .025));
