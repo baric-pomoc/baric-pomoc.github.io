@@ -31,8 +31,16 @@ export function makeShort(n, h) {
     E.push({ a: 3 + 4 * M, b: 10, ep: 188.9, cam: c4(1.35, 5.3), eyes: [[0, V(.15, 2, .3)]], cast: { mira: st(-.6, .3, 'upPoint', .4), mallow: st(.75, -.3, 'up', -.3), theo: null, pogo: null, nib: null }, tweak(u) { prop('perch').visible = false; const k = ss(5.9, 6.8, u), o = prop('butterfly'); o.position.set(lerp(-.7, .15, k), 2.1 + Math.sin(u * 4) * .1, .1); o.rotation.set(-.1, .25 * Math.sin(u), Math.sin(u * 3) * .12); o.scale.setScalar(.95); hal(V(.15, 2.15, -.5), 0xfff6dc, 3, .7); burst(V(.15, 2.15, .3), (u - 6.4) / 1.1, 1.7); } });
     E.push({ a: 10, b: 15, ep: 228.1, cam: PCAM, eyes: [[0, 'cam']], cast: PARTY, tweak(u) { party(u, 13.1, true); } });
   }
+  // covers: frame(-1) stages one still picture per Short
+  const RB = ['#f0141e', '#1263f5', '#ffb300', '#17b530', '#8a2be2'];
+  const COVER = n === 1 ? { a: -1, b: 0, ep: 75.6, cam: [[0, 1.6, 6.9], [0, 1.38, 0], [0, 1.6, 6.9], [0, 1.38, 0]], eyes: [[0, 'cam']], cast: { mira: st(-.5, .6, 'wow', .12), nib: st(.62, .9, 'wow', -.15), theo: null, pogo: null, mallow: null },
+      tweak(u) { const o = prop('star'); o.position.set(.3, 2.0, -.1); o.rotation.set(0, -.12, -.1); o.scale.setScalar(1.3); hal(V(.3, 2.0, -.9), 0xfff0c0, 5, 1); burst(V(.3, 2.0, .3), .45, 2); } }
+    : { a: -1, b: 0, ep: 228.1, cam: [[0, 2.3, 8.0], [0, 1.62, 0], [0, 2.3, 8.0], [0, 1.62, 0]], eyes: [[0, 'cam']], cast: PARTY,
+      tweak(u) { prop('box').visible = false; hal(V(0, 1.9, -1.8), 0xfff0b8, 6.5, 1); burst(V(0, 2.1, .2), .45, 2.2); [[-1.13, 2.05, .62, .15], [-.6, 2.33, .56, .08], [0, 1.72, .68, 0], [.58, 2.3, .62, -.1], [1.13, 2.08, .62, -.15]].forEach(([x, y, k, z], i) => { const g = prop('r_' + SH[i][0]); g.visible = true; g.position.set(x, y, -.2); g.scale.setScalar(k); g.rotation.set(0, 0, z); }); } };
+  const cover = () => { if (n === 1) { word('GUESS', 360, 165, 186, HEX.red, 9, 0); word('THE COLOR!', 360, 312, 106, i => RB[i % 5], 9, 0); text('?', 600, 700, 200, '#ff8a3c', { rot: .12 }); } else { word('FIND ALL', 360, 170, 142, '#ff7a1a', 9, 0); word('5 COLORS!', 360, 310, 120, i => RB[i % 5], 9, 0); } logo(360, 1185, .6, 9, 0); X.save(); X.globalCompositeOperation = 'copy'; X.filter = 'saturate(1.2) contrast(1.05)'; X.drawImage(X.canvas, 0, 0); X.restore(); };
   const W1 = [[3, 0, 'red'], [4.4, 1, 'blue'], [5.8, 2, 'yellow'], [7.2, 3, 'green'], [8.6, 4, 'purple'], [10, 0, null]];
-  return { fov: F, cuts: E, at(t) { return E.findLast(c => t >= c.a - 1e-6); }, overlay(t) {
+  return { fov: F, cuts: E, at(t) { return t < 0 ? COVER : E.findLast(c => t >= c.a - 1e-6); }, overlay(t) {
+    if (t < 0) return cover();
     if (n === 1) {
       if (t >= 3.1 && t < 7.45) { const k = pop((t - 3.1) / .45), z = 1 - ss(7.3, 7.45, t); X.save(); X.globalAlpha = z; text('What color', 360, 145, 98, '#ff8a3c', { sc: k }); text('is this?', 360, 245, 98, '#ff8a3c', { sc: pop((t - 3.35) / .45) }); X.restore(); }
       if (t >= 6 && t < 7.5) for (let i = 0; i < 3; i++) { const x = 360 + (i - 1) * 84, y = 345; X.fillStyle = 'rgba(255,255,255,.85)'; h.dot(x, y, 27); X.fillStyle = '#ff8a3c'; h.dot(x, y, 21 * pop((t - 6 - i * .45) / .3)); }
