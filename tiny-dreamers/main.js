@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { V, clamp, lerp, ss, pop, rng, U, mat, flat, ball, group, radialTex, starShape } from './lib.js';
 import { makeCast, poseChar, ACT } from './characters.js';
 import * as P from './props.js';
-const q = new URLSearchParams(location.search), H = +(q.get('h') || 720), W = H * 16 / 9 | 0, FPS = 24;
-const VO = await (await fetch('/work/voice.json')).json();
+import { makeShort } from './shorts.js';
+const q = new URLSearchParams(location.search), SHORT = +(q.get('short') || 0), H = +(q.get('h') || 720), W = SHORT ? H * 9 / 16 | 0 : H * 16 / 9 | 0, FPS = 24; // ?short=1|2 renders a vertical Short, see shorts.js
+const VO = await (await fetch(SHORT ? `/work/shorts/${SHORT}.json` : '/work/voice.json')).json();
 await document.fonts.load('700 40px Fredoka'); await document.fonts.load('600 40px Fredoka');
 const R3 = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R3.setPixelRatio(1); R3.setSize(W, H); R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap; R3.toneMapping = THREE.NeutralToneMapping; R3.toneMappingExposure = 1.0;
 const out = document.getElementById('c'); out.width = W; out.height = H; const X = out.getContext('2d', { willReadFrequently: true });
@@ -111,10 +112,10 @@ const beamM = new THREE.Mesh(new THREE.CylinderGeometry(.25, .95, 7, 32, 1, true
 /* ---- evaluation ---- */
 const pick = (tr, u) => { let i = 0; while (i + 1 < tr.length && tr[i + 1][0] <= u) i++; return i; };
 function posAt(tr, u) { if (u <= tr[0][0]) return [tr[0][1], tr[0][2]]; const i = pick(tr, u), a = tr[i], b = tr[i + 1]; if (!b) return [a[1], a[2]]; const k = clamp((u - a[0]) / (b[0] - a[0])), e = lerp(k, k * k * (3 - 2 * k), .6); return [lerp(a[1], b[1], e), lerp(a[2], b[2], e)]; }
-const cam = new THREE.PerspectiveCamera(32, 16 / 9, .1, 300), camP = V(), camL = V();
+const cam = new THREE.PerspectiveCamera(32, W / H, .1, 300), camP = V(), camL = V();
 function headOf(s, n, u) { const [x, z] = posAt(s.cast[n].pos, u); return V(x, HY[n], z); }
 function target(s, n, u) { const e = s.eyes[pick(s.eyes, u)][1]; if (e === 'cam') return cam.position; if (typeof e === 'string') return e === n ? cam.position : headOf(s, e, u); return typeof e === 'function' ? e(u) : e; }
-function castAt(s, t) { const u = t - s.t, f = Math.min(5759, Math.round(t * FPS));
+function castAt(s, t) { const u = t - s.t, f = Math.min(5759, Math.round((SHORT ? shortT : t) * FPS));
   for (const n of NAMES) { const c = C[n], k = s.cast[n]; c.root.visible = !!k; if (!k) continue; const [x, z] = posAt(k.pos, u), d = .06, [x2, z2] = posAt(k.pos, u + d), [x1, z1] = posAt(k.pos, u - d); let vx = (x2 - x1) / (2 * d), vz = (z2 - z1) / (2 * d), sp = Math.hypot(vx, vz); if (sp > 7 || (s.color && [9.4, 25.7, 28.3].some(c => Math.abs(u - c) < .09))) sp = 0; const mv = ss(.12, .7, sp);
     const yi = k.yaw ? pick(k.yaw, u) : 0, y0 = k.yaw ? lerp(k.yaw[Math.max(0, yi - 1)][1], k.yaw[yi][1], ss(0, .5, u - k.yaw[yi][0])) : -x * .08; let yaw = lerp(y0, clamp(Math.atan2(vx, vz || .001), -1.35, 1.35), mv);
     const i = pick(k.act, u), st = { act: k.act[i][1], prev: k.act[Math.max(0, i - 1)][1], k: clamp((u - k.act[i][0]) / .35), x, z, yaw, move: mv };
@@ -123,7 +124,7 @@ function castAt(s, t) { const u = t - s.t, f = Math.min(5759, Math.round(t * FPS
     poseChar(c, t, st); } }
 
 /* ---- 2D overlay ---- */
-const HEX = { red: '#f0141e', blue: '#1263f5', yellow: '#ffcc00', green: '#17b530', purple: '#8a2be2' }, PX = H / 720;
+const HEX = { red: '#f0141e', blue: '#1263f5', yellow: '#ffcc00', green: '#17b530', purple: '#8a2be2' }, PX = (SHORT ? W : H) / 720;
 function text(s, x, y, size, fill, o = {}) { X.save(); X.translate(x * PX, y * PX); X.rotate(o.rot || 0); X.scale(o.sc ?? 1, o.sc ?? 1); X.font = `${o.w || 700} ${size * PX}px Fredoka`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.lineJoin = 'round'; X.shadowColor = 'rgba(60,30,70,.45)'; X.shadowBlur = 14 * PX; X.shadowOffsetY = 5 * PX; X.lineWidth = size * (o.sw ?? .24) * PX; X.strokeStyle = o.stroke || '#fff'; X.strokeText(s, 0, 0); X.shadowColor = 'transparent'; X.fillStyle = fill; X.fillText(s, 0, 0); X.save(); X.globalAlpha *= .28; X.fillStyle = '#fff'; X.beginPath(); X.rect(-size * 9 * PX, -size * PX, size * 18 * PX, size * .93 * PX); X.clip(); X.fillText(s, 0, 0); X.restore(); X.restore(); }
 function word(s, cx, y, size, col, k, t) { X.font = `700 ${size * PX}px Fredoka`; const gap = size * .05, w = [...s].map(c => X.measureText(c).width / PX + gap); let x = cx - w.reduce((a, b) => a + b, 0) / 2; [...s].forEach((c, i) => { const q = pop((k - i * .07) / .45); if (q > .01 && c !== ' ') text(c, x + w[i] / 2, y + Math.sin(t * 5 + i * .8) * size * .035, size, typeof col === 'function' ? col(i) : col, { sc: q, rot: Math.sin(t * 3 + i) * .04 }); x += w[i]; }); }
 function path(shape, x, y, s, k = 1) { const p = new Path2D(), pt = shape.getPoints(18); pt.forEach((q, i) => p[i ? 'lineTo' : 'moveTo']((x + q.x * s) * PX, (y - q.y * s) * PX)); p.closePath(); return p; }
@@ -152,12 +153,15 @@ function overlay(t, s) { const u = t - s.t; hud(t);
 const TH = { theo: [-1.95, .1, 'cheer'], mira: [-.95, .5, 'wave2'], nib: [.02, 1.15, 'cheer'], pogo: [.95, .45, 'cheer'], mallow: [2.05, .05, 'idle'] };
 const THUMB = q.get('thumb') && { t: 0, set: 'wood', eyes: [[0, 'cam']], shots: [[0, [0, 1.35, 5.85], [0, 1.43, 0], [0, 1.35, 5.85], [0, 1.43, 0]]], cast: Object.fromEntries(NAMES.map(n => [n, { pos: [[0, TH[n][0], TH[n][1]]], act: [[0, TH[n][2]]], yaw: [[0, -TH[n][0] * .1]] }])),
   fx() { hal(V(0, 1.5, -1.2), 0xfff3c0, 6.5, .8); [[-2.6, 2.0, .8, .25], [-1.42, 2.03, .6, 0], [0, 1.28, .8, 0], [1.5, 2.02, .72, -.2], [2.5, 2.0, .8, -.2]].forEach(([x, y, k, z], i) => { const g = prop('r_' + P.SHAPES[i][0], [P.star, P.balloon, () => P.flower(), P.leaf, P.butterfly][i]); g.visible = true; g.position.set(x, y, i === 2 ? -.2 : .1); g.scale.setScalar(k); g.rotation.set(0, 0, z); if (i === 4) g.userData.flap(.2); }); } };
+let shortT = 0; const short = SHORT && makeShort(SHORT, { prop: n => PR[n] || prop(n, { box: P.wonderBox, r_red: P.star, r_blue: P.balloon, r_yellow: () => P.flower(), r_green: P.leaf, r_purple: P.butterfly }[n]), hal, burst, text, word, logo, HEX, SH, X, dot: (x, y, r) => { X.beginPath(); X.arc(x * PX, y * PX, r * PX, 0, 7); X.fill(); },
+  wipe: (b, col, i, t, d) => { const a = Math.abs(t - b) / d; if (a >= 1) return; const sh = SH[i][1], r = 2100 * Math.pow(a, 1.7); X.save(); X.fillStyle = col; const p = new Path2D(); p.rect(0, 0, W, H); if (r > 2) p.addPath(path(sh, 360, 620, r)); X.fill(p, 'evenodd'); if (r > 2) { X.strokeStyle = 'rgba(255,255,255,.9)'; X.lineWidth = 14 * PX; X.lineJoin = 'round'; X.stroke(path(sh, 360, 620, r)); } if (a < .45) { X.fillStyle = `rgba(255,255,255,${1 - a / .45})`; X.fill(path(sh, 360, 620, 150 * (1 - a))); } X.restore(); } });
 window.frame = t => {
-  let si = 0; while (si + 1 < SEG.length && SEG[si + 1].t <= t + 1e-6) si++; const s = THUMB || SEG[si], u = t - s.t; U.time.value = t; useSet(s.set);
+  const cut = short && short.at(shortT = t); if (cut) t = cut.ep + t - cut.a;
+  let si = 0; while (si + 1 < SEG.length && SEG[si + 1].t <= t + 1e-6) si++; const s0 = THUMB || SEG[si], s = cut ? { ...s0, eyes: cut.eyes, cast: cut.cast } : s0, u = t - s.t; U.time.value = t; useSet(s.set);
   const sh = s.shots[pick(s.shots, u)], nx = s.shots[pick(s.shots, u) + 1], end = nx ? nx[0] : (SEG[si + 1] ? SEG[si + 1].t : 240) - s.t, k = clamp((u - sh[0]) / (end - sh[0])), e = lerp(k, k * k * (3 - 2 * k), .7);
-  camP.set(...sh[1]).lerp(V(...sh[3]), e); camL.set(...sh[2]).lerp(V(...sh[4]), e); cam.position.copy(camP).add(V(Math.sin(t * .5) * .03, Math.sin(t * .7) * .02, 0)); cam.lookAt(camL); cam.fov = sh[5] || 32; cam.updateProjectionMatrix();
+  camP.set(...sh[1]).lerp(V(...sh[3]), e); camL.set(...sh[2]).lerp(V(...sh[4]), e); cam.position.copy(camP).add(V(Math.sin(t * .5) * .03, Math.sin(t * .7) * .02, 0)); cam.lookAt(camL); cam.fov = sh[5] || 32; if (cut) { const c = cut.cam, k = clamp((shortT - cut.a) / (cut.b - cut.a)); cam.position.set(...c[0]).lerp(V(...c[2]), k); cam.lookAt(V(...c[1]).lerp(V(...c[3]), k)); cam.fov = short.fov; } cam.updateProjectionMatrix();
   for (const n in PR) PR[n].visible = false; halo.visible = false; BU.forEach(b => b.visible = false); beam = 0;
-  s.fx?.(u); castAt(s, t); beamM.visible = beam > 0; beamM.material.opacity = beam * .15;
+  s.fx?.(u); if (cut) { BU.forEach(b => b.visible = false); beam = 0; cut.tweak(u); } castAt(s, t); beamM.visible = beam > 0; beamM.material.opacity = beam * .15;
   const dens = s.set === 'wood' ? 1 : .55; SP.forEach((p, i) => { const d = p.userData; p.visible = i < 80 * dens; p.position.set(d.x + Math.sin(t * .5 + d.p) * .35, (d.y + t * d.v) % 4.4, d.z + Math.cos(t * .4 + d.p) * .25); const y = p.position.y; p.scale.setScalar(d.s * 1.6 * (.55 + .45 * Math.sin(t * 2.6 + d.p * 3)) * ss(0, .4, y) * (1 - ss(3.8, 4.4, y))); });
   cur.clouds.forEach((c, i) => { c.userData.x ??= c.position.x; c.position.x = c.userData.x + t * .12; }); cur.shafts?.forEach((q, i) => q.material.opacity = .13 + .05 * Math.sin(t * .6 + i * 1.7));
   // far layer at half size gives soft depth-of-field for free
@@ -169,6 +173,6 @@ window.frame = t => {
   blX.globalCompositeOperation = 'copy'; blX.filter = `brightness(.82) contrast(1.9) blur(${3 * PX}px)`; blX.drawImage(out, 0, 0, W >> 3, H >> 3); X.globalCompositeOperation = 'screen'; X.globalAlpha = .26; X.drawImage(blC, 0, 0, W, H); X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1;
   const g = X.createRadialGradient(W / 2, H * .5, H * .55, W / 2, H * .5, H * 1.08); g.addColorStop(0, 'rgba(70,30,60,0)'); g.addColorStop(1, 'rgba(70,30,60,.3)'); X.fillStyle = g; X.fillRect(0, 0, W, H);
   if (THUMB) { const c = ['red', 'blue', 'yellow', 'green', 'purple']; word('LEARN COLORS!', 640, 92, 142, i => HEX[c[(i - (i > 5)) % 5]], 9, 0); X.globalCompositeOperation = 'copy'; X.filter = 'saturate(1.22) contrast(1.06)'; X.drawImage(out, 0, 0); X.filter = 'none'; X.globalCompositeOperation = 'source-over'; return true; }
-  overlay(t, s); return true;
+  if (short) short.overlay(shortT); else overlay(t, s); return true;
 };
 window.ready = true;

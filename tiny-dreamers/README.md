@@ -18,3 +18,15 @@ Rebuild: in a work folder `W`, create a Python venv `W/v` (`kokoro-onnx soundfil
     ./run_voices.sh W && W/v/bin/python audio.py W/vo W && ./render_all.sh W
 
 Thumbnail: `THUMB=1 node render.js W still 1080 W/th 2.3`
+
+## YouTube Shorts
+
+Two 15 s vertical previews (1080x1920). `shorts.js` picks the episode moments and re-stages them for 9:16, `shorts_audio.py` mixes them from the episode's voices, score and effects.
+
+```bash
+<work dir>/v/bin/python shorts_audio.py <work dir>
+```
+
+```bash
+./render_shorts.sh <work dir>
+```
