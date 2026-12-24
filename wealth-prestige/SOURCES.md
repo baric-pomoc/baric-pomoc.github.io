@@ -22,4 +22,8 @@ Checked December 23, 2026. **How they were checked:** figures come from web-sear
 | 2:29 | ⚠ More than 99% of his fortune came after age 50 (Fortune says 99.9%) | [Fortune, Dec 2026](https://fortune.com/2026/12/12/warren-buffett-fortune-after-50-compounding/) |
 | 2:55 | $10,000 at 8% for 30 years = $100,627 | Arithmetic: 10,000 × 1.08³⁰. Hypothetical, before taxes, fees and inflation |
 
+## Shorts
+
+Short 2: $1,000,000,000 ÷ $100,000 = 10,000 days ÷ 365.25 = 27.4 years. Arithmetic only: assumes every dollar is saved, with no taxes, spending or investment returns.
+
 Educational content, not financial advice.
