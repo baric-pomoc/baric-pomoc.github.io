@@ -2,7 +2,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process'), { chromium } = require('playwright');
 const [work, mode, h, out, ...r] = process.argv.slice(2), FPS = 24, T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.woff2': 'font/woff2' };
 (async () => {
-  const srv = http.createServer((q, s) => { const u = q.url.split('?')[0], f = u.startsWith('/nm/') ? path.join(work, 'w/node_modules', u.slice(4)) : u.startsWith('/work/') ? path.join(work, u.slice(6)) : path.join(__dirname, u === '/' ? 'index.html' : u); fs.readFile(f, (e, d) => { s.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); s.end(e ? '' : d); }); });
+  const srv = http.createServer((q, s) => { const u = q.url.split('?')[0], f = u.startsWith('/nm/') ? path.join(work, 'w/node_modules', u.slice(4)) : u.startsWith('/work/') ? path.join(work, u.slice(6)) : path.join(__dirname, u === '/' ? process.env.PAGE || 'index.html' : u); fs.readFile(f, (e, d) => { s.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); s.end(e ? '' : d); }); });
   await new Promise(k => srv.listen(0, k));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage();
   p.on('pageerror', e => { console.error('PAGE', e.message, e.stack); process.exit(1); }); p.on('console', m => m.type() === 'error' && console.error('CONSOLE', m.text().slice(0, 1500)));

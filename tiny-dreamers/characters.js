@@ -6,7 +6,7 @@ const eyeWhite = mat(0xffffff, { roughness: .25, rim: .05 }), black = mat(0x1a10
 const mouthIn = flat(0x7a1f2c, { side: THREE.DoubleSide }), tongueM = flat(0xf07d86, { side: THREE.DoubleSide }), lipM = flat(0x6b2a2a, { side: THREE.DoubleSide });
 
 // Point on the head ellipsoid (yaw, pitch in radians), lifted by k.
-const onHead = (h, yaw, pitch, k = 1) => V(Math.sin(yaw) * Math.cos(pitch) * h[0] * k, Math.sin(pitch) * h[1] * k, Math.cos(yaw) * Math.cos(pitch) * h[2] * k);
+export const onHead = (h, yaw, pitch, k = 1) => V(Math.sin(yaw) * Math.cos(pitch) * h[0] * k, Math.sin(pitch) * h[1] * k, Math.cos(yaw) * Math.cos(pitch) * h[2] * k);
 
 // Mouth point: sits on whichever is further out, the head or the muzzle ellipsoid {c:[y,z], r:[x,y,z]}.
 const onMouth = (h, mz, yaw, pitch, k) => { const p = onHead(h, yaw, pitch, 1); if (mz) { const L = p.length(), d = p.clone().divideScalar(L), [rx, ry, rz] = mz.r, [cy, cz] = mz.c, A = (d.x / rx) ** 2 + (d.y / ry) ** 2 + (d.z / rz) ** 2, B = -(d.y * cy / ry ** 2 + d.z * cz / rz ** 2), C = (cy / ry) ** 2 + (cz / rz) ** 2 - 1, D = B * B - A * C; if (D > 0) p.setLength(Math.max(L, (-B + Math.sqrt(D)) / A)); } return p.multiplyScalar(k); };
@@ -14,7 +14,7 @@ function strip(m, n) { const g = new THREE.BufferGeometry(); g.setAttribute('pos
   const ix = []; for (let i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); g.setIndex(ix);
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; return o; }
 
-function face(c, head, o) {
+export function face(c, head, o) {
   const h = o.head, f = c.face = { eyes: [], brows: [], h, o };
   for (const s of [-1, 1]) {
     const e = group(), r = o.eyeR, p = onHead(h, s * o.eyeYaw, o.eyePitch, .93);
@@ -38,7 +38,7 @@ function setStrip(o, h, mu, fn, k, mz) {
     for (const [j, y] of [[0, t], [1, b]]) { const p = onMouth(h, mz, x, mu + y, k); a.setXYZ(i * 2 + j, p.x, p.y, p.z); } }
   a.needsUpdate = true;
 }
-function poseFace(c, open, smile, blink, gx, gy, brow, t) {
+export function poseFace(c, open, smile, blink, gx, gy, brow, t) {
   const f = c.face, { h, o } = f; smile *= 1.75; const w = o.mouthW * (1 - open * .2 + smile * .1), cv = .1 * smile * (o.mouthW / .42);
   const top = u => cv * (u * u - .55), E = u => Math.sqrt(Math.max(0, 1 - u * u));
   const D = (open * .3 + .004) * (o.mouthW / .42) * o.mouthH;

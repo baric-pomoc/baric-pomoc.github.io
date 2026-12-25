@@ -30,3 +30,6 @@ Two 15 s vertical previews (1080x1920). `shorts.js` picks the episode moments an
 ```bash
 ./render_shorts.sh <work dir>
 ```
+
+## Short: Why Do Octopuses Have Three Hearts?
+15 s, 1080x1920, loops. `octopus.js` (scenes; reuses the same cast from `characters.js`), `octopus_audio.py` (voices, subtitles, music, effects), then `render_octopus.sh <work dir>`.
