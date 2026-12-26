@@ -8,11 +8,11 @@ class Ep(Dir):
         for o in(th,mi,po,co): vis(o,True)
         if t<3:                       # --- 1 THE MYSTERY
             sh=max(bump_(t,.75,1.3),.7*bump_(t,2.3,2.8));s.box.pose(t,shake=sh);vis(co,False);vis(th,False)
-            u=np.clip(t/1.05,0,1);x=-1.02+.82*(u-.12*u*u*u);w=1-sm((t-.80)/.25);stop=sm((t-.85)/.3);crp=sm((t-2.0)/1.0)
+            u=np.clip(t/1.05,0,1);x=-1.02+.90*(u-.12*u*u*u);w=1-sm((t-.80)/.25);stop=sm((t-.85)/.3);crp=sm((t-2.0)/1.0)
             tr=trot(t*2.9,.55);loc=(x+.10*crp,-.18+.02*crp);look=mixv((x+1,-1.4,.5),B,stop)
             s.pet(po,t,loc,K(t,(.7,1.15),(1.15,.78),(2.0,.55)),look,wag=.6*(1-.8*stop),ears=.95*pop(t,.95),wideeye=.9*stop,brow=1.1*stop,smile=.5*(1-stop),jaw=.35*(1-stop)+.22*sm((t-2.1)/.3),tongue=.6*(1-stop),
                   legs=tuple(np.array(tr['legs'])*w),z=tr['z']*w,roll=tr['roll']*w,tilt=.16*sm((t-2.0)/.5),pitch=.04*crp)
-            ml=(-.46,.62);s.kid(mi,t,ml,.45,mixv((x,-.1,.45),B,sm((t-1.5)/.5)*.6),smile=.45,brow=.7,tilt=.08,hands=[None,mixv(rest(1),(.115,-.150,.700),sm((t-.95)/.35))],hk=('relax','open'),palm=(None,(-.7,.2,0)))
+            ml=(-.53,.55);s.kid(mi,t,ml,.45,mixv((x,-.1,.45),B,sm((t-1.5)/.5)*.6),smile=.45,brow=.7,tilt=.08,hands=[None,mixv(rest(1),(.115,-.150,.700),sm((t-.95)/.35))],hk=('relax','open'),palm=(None,(-.7,.2,0)))
             if t<2.02: aim(cam,mixv((.02,-4.5,.92),(.03,-4.2,.88),t/2),(.03,0,.66),33,fstop=2.4,focus=(x,-.3,.5))
             else: vis(mi,False);u=(t-2)/1.;aim(cam,mixv((.22,-2.75,.62),(.18,-2.45,.62),sm(u)),(loc[0]+.06,-.2,.52),25,fstop=2.4,focus=(loc[0]+.05,-.45,.5))
         elif t<6:                     # --- 2 THE CLUE

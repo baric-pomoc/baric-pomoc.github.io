@@ -82,7 +82,7 @@ if __name__=='__main__':
     from multiprocessing import Pool
     dr='draft' in sys.argv;D=f'{OUT}/draft{ep}' if dr else f'{OUT}/frames{ep}';o=f'{OUT}/'+{1:'Tiny_Dreamers_1_Pogos_Mystery_Box.mp4',2:'Tiny_Dreamers_2_Pogos_Hidden_Star_Adventure.mp4'}[ep]
     if dr: o=o.replace('.mp4','_DRAFT.mp4')
-    p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','30','-i','-','-i',f'{OUT}/ep{ep}.wav','-map','0:v','-map','1:a','-c:v','libx264','-preset','medium','-crf','16','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709','-c:a','aac','-b:a','256k','-af','loudnorm=I=-15:TP=-1.5:LRA=11','-ar','48000','-t','25','-movflags','+faststart',o],stdin=subprocess.PIPE)
+    p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','30','-i','-','-i',f'{OUT}/ep{ep}.wav','-map','0:v','-map','1:a','-c:v','libx264','-preset','medium','-crf','18','-maxrate','16M','-bufsize','32M','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709','-c:a','aac','-b:a','256k','-af','loudnorm=I=-15:TP=-1.5:LRA=11','-ar','48000','-t','25','-movflags','+faststart',o],stdin=subprocess.PIPE)
     import functools
     with Pool(3) as P:
         for im in P.imap(functools.partial(compose,ep,D=D),range(750),chunksize=4): p.stdin.write(im.tobytes())

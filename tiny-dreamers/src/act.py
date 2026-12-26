@@ -4,7 +4,7 @@ import kids,animals,json,os
 from bpy_extras.object_utils import world_to_camera_view
 OUT=os.environ.get('TD_OUT','out')
 BL=dict(Theo=3.3,Mira=2.9,Pogo=2.6,Cow=2.7)
-OFF=dict(Cow=.75)
+OFF=dict(Cow=.35)
 def blinkf(name,t,extra=()):
     T=BL[name];o=OFF.get(name,sum(map(ord,name))%17/17*T);b=0
     for k in range(-1,12):
