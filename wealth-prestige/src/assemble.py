@@ -67,7 +67,7 @@ if __name__=='__main__':
     if sys.argv[1]=='srt': srt()
     elif sys.argv[1]=='still': [cv2.imwrite(f'{sys.argv[3]}/s{x}.png',full(int(float(x)*30))[...,:3]) for x in sys.argv[2].split(',')]
     else:
-        p,n=int(sys.argv[1]),int(sys.argv[2]);a,b=NF*p//n,NF*(p+1)//n;cv2.setNumThreads(1)
-        ff=subprocess.Popen(f'ffmpeg -v error -y -f rawvideo -pix_fmt bgra -s {W}x{H} -r 30 -i - -c:v libx264 -preset medium -crf 17 -maxrate 18M -bufsize 36M -pix_fmt yuv420p -g 60 -threads 2 {O}/part{p:02d}.mp4'.split(),stdin=subprocess.PIPE)
+        p,n=int(sys.argv[1]),int(sys.argv[2]);M_=int(sys.argv[3]) if len(sys.argv)>3 else NF;a,b=M_*p//n,M_*(p+1)//n;OUT=O+('/pv' if M_<NF else '/part');cv2.setNumThreads(1)
+        ff=subprocess.Popen(f'ffmpeg -v error -y -f rawvideo -pix_fmt bgra -s {W}x{H} -r 30 -i - -c:v libx264 -preset medium -crf 17 -maxrate 18M -bufsize 36M -pix_fmt yuv420p -g 60 -threads 2 {OUT}{p:02d}.mp4'.split(),stdin=subprocess.PIPE)
         for f in range(a,b): ff.stdin.write(full(f).tobytes())
         ff.stdin.close();ff.wait();print('PART',p,'ok',flush=True)
