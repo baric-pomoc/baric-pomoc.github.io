@@ -1,0 +1,105 @@
+"""Edit, grade, titles, subtitles and logo of the four Shorts; pipes 450 finished frames to ffmpeg. usage: edit.py <1|2|3|4> <frames dir> <audio dir> <font dir> <out.mp4> [still t1 t2 ...]"""
+import sys, os, re, json, glob, math, subprocess, numpy as np, cv2; from PIL import Image, ImageDraw, ImageFont
+V = int(sys.argv[1]); FR, AU, FT, OUT = sys.argv[2:6]; ST = sys.argv[7:] if len(sys.argv) > 6 else None; W, H, FPS, N = 1080, 1920, 30, 450; cv2.setNumThreads(2)
+# first frame of each shot; a third value is a dissolve length in frames
+CUTS = {1: [(0, 'l_watch'), (60, 'l_coast', 5), (150, 'l_pent', 7), (240, 'l_lobby', 7), (330, 'l_aerial', 6), (390, 'l_desk', 7)],
+        2: [(0, 'm_laptop'), (60, 'm_goals', 6), (150, 'm_read', 6), (180, 'm_high'), (210, 'm_screen'), (240, 'm_work', 6), (330, 'm_aerial', 6), (390, 'black', 9)],
+        3: [(0, 'r_watch'), (90, 'r_close', 5), (138, 'r_away', 6), (180, 'r_window', 5), (210, 'r_budget'), (240, 'r_phone', 5), (300, 'r_app'), (320, 'r_down'), (340, 'r_calm', 4), (390, 'r_desk', 7)],
+        4: [(0, 'd_night'), (90, 'd_goals', 5), (120, 'd_check'), (150, 'd_open'), (180, 'd_run', 5), (210, 'd_read'), (240, 'd_work'), (270, 'd_cal', 5), (312, 'd_board', 6), (360, 'd_window', 8)]}[V]
+# (start, end, [(text, gold, delay)]) — sizes fit the frame automatically
+TITLES = {1: [(0, 2, [('DREAM BIG.', 1, -1)]), (2, 5, [('THINK BEYOND', 0, .12), ('LIMITS.', 1, .32)]), (5, 8, [('CREATE YOUR', 0, .12), ('OWN PATH.', 1, .32)]), (8, 11, [('STAY', 0, .12), ('FOCUSED.', 1, .32)]), (11, 13, [('BUILD YOUR', 0, .10), ('FUTURE.', 1, .28)])],
+          2: [(0, 2, [("SUCCESS ISN'T", 0, -1), ('AN ACCIDENT.', 1, -1)]), (2, 5, [('IT STARTS WITH', 0, .12), ('DISCIPLINE.', 1, .34)]), (5, 8, [('LEARN SOMETHING', 0, .12), ('EVERY DAY.', 1, .34)]), (8, 11, [('STAY', 0, .12), ('CONSISTENT.', 1, .32)]), (11, 13, [('THINK', 0, .10), ('LONG TERM.', 1, .28)])],
+          3: [(0, 3, [('THINK BEFORE', 0, -1), ('YOU SPEND.', 1, -1)]), (3, 6, [('THE', 0, .12), ('24-HOUR RULE', 1, .3)]), (6, 10, [('NEED IT', 0, .15), ('OR WANT IT?', 1, .4)]), (10, 13, [('MAKE CONSCIOUS', 0, .12), ('DECISIONS.', 1, .34)]), (13, 15, [('CONTROL', 0, .10), ('YOUR MONEY.', 1, .28)])],
+          4: [(0, 3, [('MOTIVATION', 0, -1), ('IS UNRELIABLE.', 1, -1)]), (3, 6, [('BUILD YOUR', 0, .10), ('ROUTINE.', 1, .3)]), (6, 9, [('SHOW UP.', 0, .10), ('EVERY DAY.', 1, .45)]), (9, 12, [('SMALL ACTIONS.', 0, .10), ('BIGGER PROGRESS.', 1, .7)]), (12, 15, [('CONSISTENCY', 0, .12), ('BUILDS SUCCESS.', 1, .38)])]}[V]
+clamp = lambda x, a=0, b=1: max(a, min(b, x)); ss = lambda a, b, x: (lambda k: k*k*(3-2*k))(clamp((x-a)/(b-a))); out = lambda x: 1-(1-clamp(x))**3
+# ---- footage: rendered frames plus motion-compensated in-betweens
+have = {c[1]: sorted(int(re.search(r'_(\d{4})\.png$', p)[1]) for p in glob.glob(f'{FR}/{c[1]}_????.png')) for c in CUTS}; raw, flows = {}, {}
+def src(n, f):
+    if (n, f) not in raw:
+        while len(raw) > 7: raw.pop(next(iter(raw)))
+        raw[n, f] = cv2.imread(f'{FR}/{n}_{f:04d}.png').astype(np.float32)
+    return raw[n, f]
+dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+def flow(n, a, b):
+    if (n, a, b) not in flows:
+        while len(flows) > 2: flows.pop(next(iter(flows)))
+        A, B = (cv2.cvtColor(cv2.resize(np.clip(src(n, f), 0, 255), None, fx=.6, fy=.6, interpolation=cv2.INTER_AREA).astype(np.uint8), cv2.COLOR_BGR2GRAY) for f in (a, b)); h, w = src(n, a).shape[:2]; up = lambda F: cv2.resize(cv2.GaussianBlur(F, (0, 0), 1.5), (w, h))/.6; flows[n, a, b] = up(dis.calc(A, B, None)), up(dis.calc(B, A, None))
+    return flows[n, a, b]
+def footage(n, f):
+    L = have[n]; f = max(L[0], min(f, L[-1])); a = max(x for x in L if x <= f)
+    if f-a < .02: return src(n, a)
+    b = min(x for x in L if x > a); k = (f-a)/(b-a); A, B = src(n, a), src(n, b); F, Bk = flow(n, a, b); h, w = A.shape[:2]; gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)); wa = cv2.remap(A, gx-F[..., 0]*k, gy-F[..., 1]*k, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT); wb = cv2.remap(B, gx-Bk[..., 0]*(1-k), gy-Bk[..., 1]*(1-k), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    return wa*(1-k)+wb*k
+yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); VIG = (1-.42*np.clip((((xx-W/2)/(W*.75))**2+((yy-H*.5)/(H*.66))**2)-.35, 0, 1))[..., None]; rg = np.random.default_rng(1); GR = [cv2.GaussianBlur(rg.normal(0, 1, (H, W)).astype(np.float32), (0, 0), .7)[..., None]*2.6 for _ in range(6)]
+SOFT = {'m_goals', 'm_high', 'm_read', 'm_screen', 'm_work', 'd_goals', 'd_check', 'd_read', 'd_work', 'd_board', 'd_cal', 'r_budget', 'r_desk', 'm_laptop', 'd_open'}; WARM = {'l_pent', 'r_close', 'r_away', 'r_phone', 'r_app', 'r_down', 'r_calm', 'd_run', 'd_window', 'm_aerial'}; GAIN = {'m_work': 1.12, 'm_laptop': 1.12, 'd_read': 1.05, 'd_work': 1.05, 'm_screen': 1.08}
+def grade(im, n):
+    """Upscale, crisp edges, soft highlight bloom, one warm black-and-gold look for all four films."""
+    x = cv2.resize(im, (W, H), interpolation=cv2.INTER_LANCZOS4); x += (x-cv2.GaussianBlur(x, (0, 0), 1.7))*.6; s = cv2.resize(np.clip(im-172, 0, None), (W//6, H//6), interpolation=cv2.INTER_AREA); b = cv2.GaussianBlur(s, (0, 0), 7)+.6*cv2.GaussianBlur(s, (0, 0), 24); x += cv2.resize(b, (W, H))*(.30 if n in SOFT else .38 if n in WARM else .75)
+    x = np.clip(x*GAIN.get(n, 1), 0, 255)/255; x = x*np.array([.945, .99, 1.025], np.float32); x = np.clip(x, 0, 1); x = x*.84+.16*(x*x*(3-2*x)); return x*255
+def black(t):
+    """Brand card: near-black with a slow warm glow, never a flat black frame."""
+    g = np.exp(-(((xx-W/2)/520)**2+((yy-880)/420)**2))*(.75+.25*ss(13, 14.6, t)); sw = np.exp(-((xx*.8+yy*.35-(-600+2600*ss(13, 15, t)))/260)**2)*.25*g; k = (12+(g+sw)*26)[..., None]; return (k*np.array([.55, .78, 1.0], np.float32)).astype(np.float32)
+# ---- lettering
+f_ = lambda n, s: ImageFont.truetype(f'{FT}/{n}.ttf', s); cache = {}
+def layer(s, font, size, gold=False, ls=0):
+    k = (s, font, size, gold, ls)
+    if k in cache: return cache[k]
+    ft = f_(font, size); pad = int(size*.7); ws = [ft.getlength(c) for c in s]; w = int((sum(ws)+ls*(len(s)-1)) if ls else ft.getlength(s)); m = Image.new('L', (w+2*pad, int(size*1.4)+2*pad)); d = ImageDraw.Draw(m); cy = m.height//2
+    if ls: [(d.text((pad+sum(ws[:i])+ls*i, cy), c, 255, ft, anchor='lm')) for i, c in enumerate(s)]
+    else: d.text((pad, cy), s, 255, ft, anchor='lm')
+    a = np.asarray(m, np.float32)/255; h = a.shape[0]
+    if gold: q = np.linspace(-1, 1, h)*h/(size*1.05); C = np.stack([np.interp(q, (-.5, -.05, .05, .5), v) for v in ((203, 123, 88, 160), (238, 192, 159, 217), (251, 226, 199, 241))], 1)[:, None]*np.ones((1, a.shape[1], 1))
+    else: C = np.ones((*a.shape, 3))*np.array([240, 246, 250.])
+    sh = cv2.GaussianBlur(a, (0, 0), size*.16)*.75+cv2.GaussianBlur(a, (0, 0), size*.05)*.35; cache[k] = a, C.astype(np.float32), np.clip(sh, 0, .92); return cache[k]
+def draw(x, L, cx, cy, al, z=1.0):
+    if al <= .004: return
+    a, C, sh = L; h, w = a.shape; x0, x1, y0, y1 = max(0, int(cx-w*z/2)-2), min(W, int(cx+w*z/2)+3), max(0, int(cy-h*z/2)-2), min(H, int(cy+h*z/2)+3); M = np.float32([[z, 0, cx-w*z/2-x0], [0, z, cy-h*z/2-y0]]); wp = lambda q: cv2.warpAffine(q, M, (x1-x0, y1-y0)); R = x[y0:y1, x0:x1]; R *= 1-(wp(sh)*al)[..., None]; A = (wp(a)*al)[..., None]; R += (wp(C)-R)*A
+def shade(x, y0, y1, a): k = np.clip((yy[:, 0]-y0)/(y1-y0), 0, 1); x *= (1-a*np.clip(np.sin(np.pi*k), 0, 1)**.8)[:, None, None]
+def rule(x, y, w, k, a=1):
+    if k > 0: g = np.clip(1-np.abs(np.arange(W)-W/2)/(w/2*k+1), 0, 1)**.6*a; x[y:y+3] += (np.array([138, 203, 233])-x[y:y+3])*g[None, :, None]
+def fit(s, big): f = f_('dm', 200).getlength(s)/200; return int(min(178 if big else 122, 930/f))
+def clock(x, t):
+    """Minimalist gold clock whose hand sweeps a full day while the 24 settles in."""
+    q = t-4.66
+    if q < 0: return
+    a = out(q/.35)*(1-ss(5.86, 6.02, t)); R, cx, cy, S = 205, W//2, 800, 2; m = Image.new('L', (R*2*S+80, R*2*S+80)); d = ImageDraw.Draw(m); c = m.width/2; k = ss(0, 1.15, q); d.ellipse((c-R*S, c-R*S, c+R*S, c+R*S), None, 90, 5); d.arc((c-R*S, c-R*S, c+R*S, c+R*S), -90, -90+360*k, 255, 13)
+    for i in range(24): an = 2*math.pi*i/24; r0 = R*S-(34 if i % 6 == 0 else 20); d.line((c+r0*math.sin(an), c-r0*math.cos(an), c+(R*S-10)*math.sin(an), c-(R*S-10)*math.cos(an)), 235 if i/24 <= k else 110, 6)
+    an = 2*math.pi*k; d.ellipse((c+R*S*math.sin(an)-15, c-R*S*math.cos(an)-15, c+R*S*math.sin(an)+15, c-R*S*math.cos(an)+15), 255); g = cv2.resize(np.asarray(m, np.float32)/255, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); h = g.shape[0]; disc = np.clip(1.12-np.hypot(xx-cx, yy-cy)/(R*1.05), 0, 1)**.5; x *= 1-(disc*.62*a)[..., None]; y0, x0 = cy-h//2, cx-h//2; Rg = x[y0:y0+h, x0:x0+h]; Rg += (np.array([138, 203, 233])-Rg)*(g*a)[..., None]
+    draw(x, layer('24', 'dm', 210, True), cx, cy-14, out(q/.3)*(1-ss(5.86, 6.02, t)), 1.28-.28*out(q/.55)); draw(x, layer('HOURS', 'interb', 36, False, 10), cx, cy+104, out((q-.25)/.3)*a)
+SUBS = json.load(open(f'{AU}/subs{V}.json'))['subs']; SY = {4: 1300}.get(V, 1420)
+def titles(x, t):
+    for t0, t1, L in TITLES:
+        if t0 <= t < t1:
+            z = [fit(s, g) for s, g, _ in L]; y = 300 if len(L) == 1 else 232; o = 1-(ss(t1-.12, t1, t) if t1 < 15 else 0); shade(x, 20, 720, .52)
+            for (s, g, d), k in zip(L, z): q = 1 if d < 0 else out((t-t0-d)/.5); draw(x, layer(s, 'dm', k, bool(g)), W/2, y+k*.1+(1-q)*22, q*o); y += k*.62+66+k*.12
+            rule(x, int(y-40), 620, out((t-t0-.3)/.9) if L[0][2] >= 0 else 1, .85*o)
+    if V == 1 and t > 13.05: shade(x, 420, 1130, .55*ss(13.05, 13.6, t)); q = ss(13.1, 13.9, t); draw(x, layer('WEALTH', 'cinzel', 138, True, 12), W/2, 668, q, .96+.04*out((t-13.1)/1.8)); draw(x, layer('& PRESTIGE', 'cinzel', 118, True, 8), W/2, 812, ss(13.3, 14.1, t), .96+.04*out((t-13.3)/1.7)); rule(x, 908, 700, out((t-13.6)/1))
+    if V == 2 and t > 13.05: draw(x, layer('WEALTH', 'cinzel', 150, True, 14), W/2, 800, ss(13.15, 13.85, t), .95+.05*out((t-13.15)/1.8)); draw(x, layer('& PRESTIGE', 'cinzel', 124, True, 8), W/2, 952, ss(13.3, 14.0, t), .95+.05*out((t-13.3)/1.7)); rule(x, 1054, 760, out((t-13.6)/.9)); draw(x, layer('BUILD YOUR LEGACY.', 'inter', 50, False, 9), W/2, 1122, ss(13.8, 14.4, t))
+    if V == 3: clock(x, t)
+    if V == 3 and t > 13.2: rule(x, 1548, 420, out((t-13.2)/.9), .8); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 46, True, 4), W/2, 1594, ss(13.2, 13.9, t))
+    if V == 4 and t > 13.4: rule(x, 1548, 620, out((t-13.4)/.9)); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 68, True, 5), W/2, 1612, ss(13.4, 14.2, t))
+    c = next((c for c in SUBS if c['a'] <= t < c['b']), None)
+    if c:
+        F = f_('interb', 62); P = []; g = False
+        for ln in c['s']:
+            r = []
+            for i, p in enumerate(ln.split('*')): (p and r.append((p, g))); g = g != (i < ln.count('*'))
+            P.append(r)
+        ws = [sum(F.getlength(p) for p, _ in r) for r in P]; w = max(ws)/2+36; h = len(P)*80/2+16; al = clamp((t-c['a'])/.1+.3); y0, y1, xa, xb = int(SY-h), int(SY+h), int(W/2-w), int(W/2+w); m = Image.new('L', (xb-xa, y1-y0)); ImageDraw.Draw(m).rounded_rectangle((0, 0, xb-xa-1, y1-y0-1), 18, 255); x[y0:y1, xa:xb] *= 1-(np.asarray(m, np.float32)/255*.66*al)[..., None]
+        for i, (r, wl) in enumerate(zip(P, ws)):
+            u = W/2-wl/2
+            for p, gd in r: l = F.getlength(p); draw(x, layer(p, 'interb', 62, gd), u+int(l)/2, SY+(i-(len(P)-1)/2)*80, al); u += l
+def shot(i, j, t):
+    c = CUTS[j]; n = c[1]
+    if n == 'black': return black(t)
+    ln = (CUTS[j+1][0] if j+1 < len(CUTS) else N)-c[0]; tail = CUTS[j+1][2] if j+1 < len(CUTS) and len(CUTS[j+1]) > 2 else 0; last = have[n][-1]; k = min(1, last/(ln+tail-1)); return grade(footage(n, (i-c[0])*k), n)      # stretch slightly so a dissolve never freezes
+def frame(i):
+    t = i/FPS; j = max(q for q in range(len(CUTS)) if CUTS[q][0] <= i); x = shot(i, j, t).copy(); d = CUTS[j][2] if len(CUTS[j]) > 2 else 0
+    if j and i-CUTS[j][0] < d: k = ss(-1, d, i-CUTS[j][0]); x = x*k+shot(i, j-1, t)*(1-k)
+    x *= VIG; titles(x, t); x += GR[i % 6]*(1-.5*(x/255)); return np.clip(x, 0, 255).astype(np.uint8)
+if ST:
+    for t in ST: cv2.imwrite(f'{OUT}_{float(t):05.2f}.jpg', frame(round(float(t)*FPS)))
+else:
+    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', f'{AU}/mix{V}.wav', '-map', '0:v', '-map', '1:a', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '320k', '-t', '15', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
+    for i in range(N): p.stdin.write(frame(i).tobytes())
+    p.stdin.close(); sys.exit(p.wait())

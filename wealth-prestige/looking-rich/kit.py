@@ -96,7 +96,7 @@ def quality(scale=100, samples=24, exposure=0, look='AgX - Medium High Contrast'
     s = sc(); s.render.engine = 'CYCLES'; c = s.cycles; c.device = 'CPU'; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = 'FAST'; c.max_bounces = bounces; c.diffuse_bounces = 2; c.glossy_bounces = 4; c.transmission_bounces = 4; c.transparent_max_bounces = 12; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 4; c.sample_clamp_direct = 30; c.use_light_tree = True; c.seed = 7
     s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 1080, 1920, scale; s.render.use_persistent_data = True; s.render.use_motion_blur = blur; s.render.motion_blur_shutter = .4; s.view_settings.view_transform = 'AgX'; s.view_settings.look = look; s.view_settings.exposure = exposure; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.compression = 15
 # ---------- people (Microsoft Rocketbox, MIT) with recorded motion
-def person(name, anim=None, loc=(0, 0, 0), rz=0, offset=0, folder='static', speed=1, sub=1, gamma=1, sat=1):
+def person(name, anim=None, loc=(0, 0, 0), rz=0, offset=0, folder='static', speed=1, sub=1, gamma=1, sat=1, loop=False, inplace=False):
     """offset = clip frame shown at scene frame 0."""
     n = set(D.objects); bpy.ops.wm.fbx_import(filepath=f'{RB}Avatars/Professions/{name}/Export/{name}.fbx'); O = [o for o in D.objects if o not in n]; arm = next(o for o in O if o.type == 'ARMATURE'); body = next(o for o in O if o.type == 'MESH'); T = f'{RB}Avatars/Professions/{name}/Textures/'
     for m in body.data.materials:
@@ -121,19 +121,20 @@ def person(name, anim=None, loc=(0, 0, 0), rz=0, offset=0, folder='static', spee
     if anim:
         n = set(D.objects); bpy.ops.wm.fbx_import(filepath=f'{RB}Animations/all_animations_max_motextr_{folder}/{anim}.max.fbx'); A = [o for o in D.objects if o not in n]; src = next(o for o in A if o.type == 'ARMATURE'); act, slot = src.animation_data.action, src.animation_data.action_slot
         # Clip and avatar rest poses differ, so copy each bone's armature-space rotation instead of the raw curves.
-        a, b = act.frame_range; arm.animation_data_clear(); arm.animation_data_create(); order = [x for x in arm.data.bones if x.name in src.pose.bones]; RL = {x.name: ((x.parent.matrix_local.inverted() @ x.matrix_local) if x.parent else x.matrix_local).to_quaternion().inverted() for x in order}; last = {}
+        a, b = act.frame_range; arm.animation_data_clear(); arm.animation_data_create(); order = [x for x in arm.data.bones if x.name in src.pose.bones]; RL = {x.name: ((x.parent.matrix_local.inverted() @ x.matrix_local) if x.parent else x.matrix_local).to_quaternion().inverted() for x in order}; last = {}; sc().frame_set(int(a)); l0 = src.matrix_world.translation.copy(); sc().frame_set(int(b)); stride = src.matrix_world.translation-l0
         for f in range(-3, 140):
-            u = offset+f*speed; L2 = b-a; u = u % (2*L2) if folder == 'static' else max(0, min(L2, u)); u = 2*L2-u if u > L2 else u; sc().frame_set(int(a+u), subframe=(a+u) % 1); P = {x.name: src.pose.bones[x.name].matrix.to_quaternion() for x in order}
+            u = offset+f*speed; L2 = b-a; lap = math.floor(u/L2) if loop else 0; u = u-lap*L2 if loop else u % (2*L2) if folder == 'static' else max(0, min(L2, u)); u = 2*L2-u if u > L2 else u; sc().frame_set(int(a+u), subframe=(a+u) % 1); P = {x.name: src.pose.bones[x.name].matrix.to_quaternion() for x in order}
             for x in order:
                 q = RL[x.name] @ ((P[x.parent.name].inverted() @ P[x.name]) if x.parent else P[x.name]); p0 = last.get(x.name)
                 if p0 and p0.dot(q) < 0: q.negate()
                 last[x.name] = q; pb = arm.pose.bones[x.name]; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f)
-            l, q, _ = src.matrix_world.decompose(); arm.rotation_mode = 'QUATERNION'; arm.location = l; arm.rotation_quaternion = q; arm.keyframe_insert('location', frame=f); arm.keyframe_insert('rotation_quaternion', frame=f)
+            l, q, _ = src.matrix_world.decompose(); arm.rotation_mode = 'QUATERNION'; arm.location = l*(0 if inplace else 1)+(Vector((0, 0, l.z)) if inplace else stride*lap); arm.rotation_quaternion = q; arm.keyframe_insert('location', frame=f); arm.keyframe_insert('rotation_quaternion', frame=f)
         sc().frame_set(0)
         for o in A: D.objects.remove(o)
     arm['root'] = root; return arm, body, root
 def bone(arm, name): bpy.context.view_layer.update(); return arm.matrix_world @ arm.pose.bones['Bip01 '+name].matrix
 # ---------- car (CarConcept, CC BY 4.0), repainted black and unbadged
+CARZ = 0
 def car(loc=(0, 0, 0), rz=0):
     n = set(D.objects); bpy.ops.import_scene.gltf(filepath=KH+'CarConcept/glTF-Binary/CarConcept.glb'); O = [o for o in D.objects if o not in n]
     paint = mat('paint', (.004, .0045, .006), .22, .3, coat=1, coatr=.015); trim = mat('trim', (.012, .012, .014), .28, .2, coat=.6, coatr=.05); lea = bump(mat('lea', (.03, .028, .027), .45), 200, .15); tan = bump(mat('tan', (.16, .075, .035), .45), 200, .15); rim = mat('rim', (.35, .34, .33), .22, 1); rimd = mat('rimd', (.03, .03, .032), .3, .8); rub = mat('rub', (.012, .012, .012), .75)
@@ -143,7 +144,7 @@ def car(loc=(0, 0, 0), rz=0):
             for s in o.material_slots:
                 k = next((v for q, v in M.items() if s.material.name.startswith(q)), None)
                 if k: s.material = k
-    e = empty((loc[0], loc[1], loc[2]+.768), (0, 0, rz)); return under(e, O)
+    e = empty((loc[0], loc[1], loc[2]+CARZ), (0, 0, rz)); return under(e, O)
 # ---------- dress watch, modelled here. 1 unit = 1 cm; dial faces +z, 12 o'clock is +y.
 def watch(metal='gold', dial=(.004, .005, .009), secs=None, strap=True, wrist=True, h=10, mi=9):
     g = mat('wgold', (.87, .60, .33), .13, 1) if metal == 'gold' else mat('wsteel', (.72, .73, .75), .13, 1); gb = mat('wbr', (.80, .56, .31) if metal == 'gold' else (.6, .61, .63), .34, 1, aniso=.6); O = []
@@ -231,7 +232,7 @@ def free(arm, side):
     """Take one arm out of the recorded clip so it can be posed by hand."""
     c = channels(arm); [c.remove(f) for f in list(c) if any(f'Bip01 {side} {b}' in f.data_path for b in ('UpperArm', 'Forearm', 'Hand', 'Finger'))]
 def turn(arm, name, q):
-    pb = arm.pose.bones['Bip01 '+name]; M = arm.matrix_world @ pb.matrix; h = M.translation.copy(); pb.matrix = arm.matrix_world.inverted() @ (Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ M); bpy.context.view_layer.update()
+    pb = arm.pose.bones['Bip01 '+name]; M = arm.matrix_world @ pb.matrix; h = M.translation.copy(); pb.matrix = arm.matrix_world.inverted() @ (Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ M); pb.scale = (1, 1, 1); pb.location = (0, 0, 0); bpy.context.view_layer.update()
 def reach(arm, side, wrist, along, palm, pole=(0, 0, -1), curl=(.3, .4, .3), thumb=.2, spread=None, frame=None):
     """Put the wrist at a world point with fingers pointing `along` and the palm facing `palm`."""
     B = lambda n: (arm.matrix_world @ arm.pose.bones[f'Bip01 {side} {n}'].matrix).translation.copy(); names = ['UpperArm', 'Forearm', 'Hand']+[f'Finger{i}{j}' for i in range(5) for j in ('', 1, 2)]; bpy.context.view_layer.update()
