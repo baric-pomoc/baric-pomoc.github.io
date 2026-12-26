@@ -35,7 +35,9 @@ SOFT = {'m_goals', 'm_high', 'm_read', 'm_screen', 'm_work', 'd_goals', 'd_check
 def grade(im, n):
     """Upscale, crisp edges, soft highlight bloom, one warm black-and-gold look for all four films."""
     x = cv2.resize(im, (W, H), interpolation=cv2.INTER_LANCZOS4); x += (x-cv2.GaussianBlur(x, (0, 0), 1.7))*.6; s = cv2.resize(np.clip(im-172, 0, None), (W//6, H//6), interpolation=cv2.INTER_AREA); b = cv2.GaussianBlur(s, (0, 0), 7)+.6*cv2.GaussianBlur(s, (0, 0), 24); x += cv2.resize(b, (W, H))*(.30 if n in SOFT else .38 if n in WARM else .75)
-    x = np.clip(x*GAIN.get(n, 1), 0, 255)/255; x = x*np.array([.945, .99, 1.025], np.float32); x = np.clip(x, 0, 1); x = x*.84+.16*(x*x*(3-2*x)); return x*255
+    x = np.clip(x*GAIN.get(n, 1), 0, 255)/255; 
+    if n == 'l_coast': g = x.mean(2, keepdims=True); k = np.clip((x[..., :1]-x[..., 2:])*9, 0, 1)*np.clip((yy[..., None]-780)/60, 0, 1); x = x*(1-k)+(g*np.array([1.03, .99, .97], np.float32))**1.18*.86*k      # black paint stays black under a blue sky
+    x = x*np.array([.945, .99, 1.025], np.float32); x = np.clip(x, 0, 1); x = x*.84+.16*(x*x*(3-2*x)); return x*255
 def black(t):
     """Brand card: near-black with a slow warm glow, never a flat black frame."""
     g = np.exp(-(((xx-W/2)/520)**2+((yy-880)/420)**2))*(.75+.25*ss(13, 14.6, t)); sw = np.exp(-((xx*.8+yy*.35-(-600+2600*ss(13, 15, t)))/260)**2)*.25*g; k = (12+(g+sw)*26)[..., None]; return (k*np.array([.55, .78, 1.0], np.float32)).astype(np.float32)

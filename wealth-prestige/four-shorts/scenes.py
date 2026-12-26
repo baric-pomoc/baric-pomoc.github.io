@@ -93,6 +93,7 @@ def clouds(k=.8, col=(1.0, .66, .44), scale=(1.6, 1.6, 9)):
 # ========== VIDEO 1: the luxury lifestyle
 def l_watch():
     world('lobby', .10, .6, bg=(.012, .008, .005)); watch(dial=(.012, .009, .006), secs=[(0, 21), (60, 23)], h=10, mi=9); area((-6, 6, 7), (0, 0, 0), 4, 420, (1, .72, .42), 2); area((8, 1, 3), (0, 0, 0), .8, 210, (1, .80, .52), 8); area((-4, 9, 12), (0, .4, 0), 2.2, 120, (1, .80, .54), .5); area((3, -9, 4), (1.5, 0, 0), 2, 120, (1, .7, .42), 1)
+    next(n for n in D.materials['crys'].node_tree.nodes if n.type == 'MATH').inputs[1].default_value = .07; D.materials['dial'].node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .06; D.materials['dial'].node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = .22      # keep the soft boxes off the dial
     bokeh(60, ((-14, 14), (9, 40), (-22, -4)), 9, (.12, .34), 13, ((1, .55, .2), (1, .72, .38), (1, .85, .62), (1, .4, .15)))
     camera([(0, (4.9, -5.2, 5.0), (.75, .85, .2), (.9, -.5, .35)), (60, (-.4, -5.0, 7.4), (-.1, .95, .1), (0, -.3, .3))], 54, .14); quality(exposure=.35)
 def coast(n=90):
