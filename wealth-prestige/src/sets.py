@@ -11,7 +11,7 @@ def lights(mode='night',f=(0,.4,1.2)):
     f=np.array(f)
     if mode=='night': area(f+(-2.4,-2.4,1.9),f,125,1.3,(1,.90,.78));area(f+(2.2,1.6,1.3),f,75,.6,(1,.74,.48));area(f+(.3,-3.4,.6),f,40,2.2,(.74,.83,1))
     if mode=='day': area(f+(-3.0,1.4,1.6),f,190,2.2,(1,.90,.76));area(f+(2.4,-2.6,1.6),f,70,1.8,(1,.86,.70));area(f+(.3,-3.4,.8),f,26,2.2,(.8,.88,1))
-    if mode=='cold': area(f+(-2.4,-1.8,1.9),f,60,1.4,(.52,.66,1));area(f+(2.0,1.6,1.5),f,55,.7,(.5,.62,1));area(f+(.3,-3.4,.6),f,22,2.2,(.55,.68,1))
+    if mode=='cold': area(f+(-2.4,-1.8,1.9),f,150,1.4,(.52,.66,1));area(f+(2.0,1.6,1.5),f,55,.7,(.5,.62,1));area(f+(.3,-3.4,.6),f,90,2.2,(.55,.68,1))
 def office(mode='night',seed=1,shelfs=True,back=False):
     world(*dict(night=NIGHT,day=DAY,dawn=DAWN,cold=NIGHT)[mode]);room(9,7,3.2,-4,back=False);window_wall(3,9,3.2,6);n=mode in('night','cold');city(night=n,seed=seed,lit=.13 if n else .035,haze=dict(night='#33271d',day='#d8cdb8',dawn='#d9a06a',cold='#1a2130')[mode],hz=dict(night=.45,day=1.,dawn=.9,cold=.4)[mode])
     bx((0,-4.05,1.6),(9,.1,3.2),M('wall'),None,0);[bx((x,-3.97,1.6),(.03,.03,3.2),M('gold'),None,0) for x in(-3.3,-1.1,1.1,3.3)]
@@ -44,7 +44,7 @@ def h_office(s,cam):
 @shot
 def h_meeting(s,cam):
     office('night',3);table((0,.8));lights('night',(0,.8,1.1));P=[Fig(n) for n in('maya','elena','leo','anna')];[chair((x,y,0),rz) for x,y,rz in((-.75,1.72,0),(.75,1.72,0),(-1.95,.8,math.pi/2),(1.95,.8,-math.pi/2))];papers((0,.8),5);laptop((.8,1.12,.76),math.pi);area((0,.8,3.0),(0,.8,.7),60,1.6,(1,.82,.6))
-    for x in np.linspace(-3,3,4): bx((x,-1.0,1.6),(.04,.06,3.2),M('char'),None,.003)
+    for x in(-3.2,3.2): bx((x,-1.0,1.6),(.04,.06,3.2),M('char'),None,.003)
     def a(u,t):
         talk(P[0],t,(-.75,1.66,0),.25,.46,.8,z=.98);listen(P[1],t,(.75,1.66,0),-.45);listen(P[2],t,(-1.90,.8,0),math.pi/2,ph=2);listen(P[3],t,(1.90,.8,0),-math.pi/2,ph=4)
         aim(cam,L((-1.9,-3.3,1.62),(-.7,-3.1,1.55),u),L((-.15,1.0,1.02),(.05,1.0,1.02),u),34,(0,1.2,1.1),3.5)
@@ -96,7 +96,7 @@ def h_window(s,cam):
     return a
 @shot
 def v_scroll(s,cam):
-    office('cold',9,False,True);sofa((0,1.0,0));bx((0,.2,.005),(4,3,.012),M('rug'),None,.004);l=Fig('leo');lights('cold',(0,1.0,1.0));ph=empty('ph');bx((0,0,0),(.075,.009,.155),M('blk'),ph,.004);q=quad(.068,.146,scr('feed',2.6),ph,(0,-.0052,0));gl=point((0,.35,1.02),3.2,(.62,.76,1),.05)
+    office('cold',9,False,True);sofa((0,1.0,0));bx((0,.2,.005),(4,3,.012),M('rug'),None,.004);l=Fig('leo');lights('cold',(0,1.0,1.0));ph=empty('ph');bx((0,0,0),(.075,.009,.155),M('blk'),ph,.004);q=quad(.068,.146,scr('feed',2.6),ph,(0,-.0052,0));gl=point((-.06,.74,1.16),3.2,(.62,.76,1),.05)
     def a(u,t):
         h=np.array((-.05,.62,.93));l.pose(loc=(0,1.12,0),sit=.42,lean=-.10,side=.05,head=(.10,.58,.06),hands=((-.12,-.36,1.00),(.22,-.30,.60)),hk=('hold','relax'),palm=((.2,1,.3),(0,0,-1)),feet=((-.20,-.62,0,0),(.24,-.52,0,0)),breath=math.sin(t*1.1));ph.location=(-.115,.665,1.085);ph.rotation_euler=(-.60,0,math.pi);ph.rotation_euler=(.60,0,math.pi);q.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=2.3+.5*math.sin(t*5)*math.sin(t*2.3);gl.data.energy=3+1.2*math.sin(t*5)*math.sin(t*2.3)
         aim(cam,L((-.98,1.62,1.52),(-.80,1.52,1.48),ease(u)),L((-.02,.66,1.08),(-.06,.64,1.08),u),36,(-.1,.66,1.08),2.8)

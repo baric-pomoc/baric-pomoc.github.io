@@ -43,8 +43,8 @@ def path(pts,close=False):
     if close: p.close()
     return p
 def trim(c,p,u,pt):
-    if u<=0: return
-    if u<1: pt.setPathEffect(skia.TrimPathEffect.Make(0,u))
+    if u<=.001: return
+    if u<.999: pt.setPathEffect(skia.TrimPathEffect.Make(0,u))
     c.drawPath(p,pt)
 def smooth(pts):
     p=skia.Path();p.moveTo(*map(float,pts[0]))

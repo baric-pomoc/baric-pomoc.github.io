@@ -51,7 +51,7 @@ class Shot:
         fw,bw,A,B=s.f[a];x=cv2.remap(A,xx-fw[...,0]*u,yy-fw[...,1]*u,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);y=cv2.remap(B,xx-bw[...,0]*(1-u),yy-bw[...,1]*(1-u),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);return s.post(cv2.addWeighted(x,1-u,y,u,0))
     def post(s,a): b=cv2.GaussianBlur(a,(0,0),1.6);a=cv2.addWeighted(a,1.45,b,-.45,0);h=cv2.resize(np.maximum(cv2.resize(a,(480,270),interpolation=cv2.INTER_AREA).astype(np.float32)-150,0),(480,270));h=cv2.resize(cv2.GaussianBlur(h,(0,0),9),(W,H));return np.clip(a.astype(np.float32)*VIG+h*.55,0,255).astype(np.uint8)
 VIG=(1.06-.30*np.clip(np.hypot((xx-W/2)/(W/2),(yy-H/2)/(H/2))-.45,0,1)**1.5)[...,None]
-SURF=skia.Surface(W,H);_s={};GRN=[np.random.default_rng(i).normal(0,2.1,(H//2,W//2)).astype(np.float32) for i in range(6)];GRN=[cv2.resize(g,(W,H))[...,None] for g in GRN]
+SURF=skia.Surface(W,H);_s={};GRN=[np.random.default_rng(i).normal(0,1.3,(H//2,W//2)).astype(np.float32) for i in range(6)];GRN=[cv2.resize(g,(W,H))[...,None] for g in GRN]
 def pic(i,f):
     c=C[i];l=max(f-round(c['t0']*FPS),0);t=l/FPS;D=c['t1']-c['t0']
     if c['kind']=='m': mg.frame(c['name'],t,D,plan.when(c),SURF);return SURF.toarray(colorType=skia.kBGRA_8888_ColorType)[...,:3].copy()
@@ -68,6 +68,6 @@ if __name__=='__main__':
     elif sys.argv[1]=='still': [cv2.imwrite(f'{sys.argv[3]}/s{x}.png',full(int(float(x)*30))[...,:3]) for x in sys.argv[2].split(',')]
     else:
         p,n=int(sys.argv[1]),int(sys.argv[2]);M_=int(sys.argv[3]) if len(sys.argv)>3 else NF;a,b=M_*p//n,M_*(p+1)//n;OUT=O+('/pv' if M_<NF else '/part');cv2.setNumThreads(1)
-        ff=subprocess.Popen(f'ffmpeg -v error -y -f rawvideo -pix_fmt bgra -s {W}x{H} -r 30 -i - -c:v libx264 -preset medium -crf 17 -maxrate 18M -bufsize 36M -pix_fmt yuv420p -g 60 -threads 2 {OUT}{p:02d}.mp4'.split(),stdin=subprocess.PIPE)
+        ff=subprocess.Popen(f'ffmpeg -v error -y -f rawvideo -pix_fmt bgra -s {W}x{H} -r 30 -i - -c:v libx264 -preset medium -crf 19 -maxrate 10M -bufsize 20M -pix_fmt yuv420p -g 60 -threads 2 {OUT}{p:02d}.mp4'.split(),stdin=subprocess.PIPE)
         for f in range(a,b): ff.stdin.write(full(f).tobytes())
         ff.stdin.close();ff.wait();print('PART',p,'ok',flush=True)
