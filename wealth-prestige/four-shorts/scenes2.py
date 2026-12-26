@@ -1,5 +1,5 @@
 """Videos 3 (The 24-Hour Rule) and 4 (Discipline Beats Motivation)."""
-import __main__ as Z; from __main__ import *
+import math, __main__ as Z; from __main__ import *
 WHO3 = 'Business_Female_01'; WHO4 = 'Business_Male_06'
 def cushion(loc, rz, tilt=38, k=.0125, **w): e = empty(loc, (0, 0, rz)); under(e, [box(.15, .13, .022, bump(mat('tray', (.03, .017, .011), .42), 200, .18), (0, 0, .011), bev=.006), box(.11, .09, .03, mat('vel', (.42, .36, .27), .95, sheen=1), (0, .005, .034), bev=.014)]); _, W = new(watch, secs=[(0, 40), (60, 42)], wrist=False, **w); q = empty((loc[0], loc[1]-.008, loc[2]+.080), (rad(tilt), 0, rz), k); under(q, W)
 def phone(scr='app'):
@@ -35,18 +35,18 @@ def r_budget(): writing(WHO3, 'f_sit_table_breathe_01', reveal('bp', 'budgetA', 
 def hold(arm, side, base, kv, scr='app'):
     """Phone resting in the palm: kv = [(frame, position)], screen tipped towards the face."""
     e, a = phone(scr); free(arm, side); return e, a
-def pocket(arm, e, n):
+def pocket(arm, e, count, lift=.036, roll=0):
     """Keep the phone in the recorded texting hand, screen towards the face."""
-    for f in range(-2, n, 3):
+    for f in range(-2, count, 3):
         sc().frame_set(f); B = lambda n: (arm.matrix_world @ arm.pose.bones['Bip01 '+n].matrix).translation.copy(); hx = [B('R Finger1'), B('R Finger4'), B('R Hand'), B('Head')]; os.environ.get('DBG') and f < 0 and print('DBG', [tuple(round(q, 2) for q in v) for v in hx], tuple(round(q, 2) for q in B('L Hand')))
-        c = (hx[0]+hx[1])/2; up = ((c-hx[2]).normalized()*.45+Vector((0, -.12, .75))).normalized(); n = (hx[3]+Vector((0, -.05, .05))-c).normalized(); x = up.cross(n).normalized(); up = n.cross(x); e.matrix_world = Matrix.Translation(c+up*.035+n*.036) @ Matrix((x, up, n)).transposed().to_4x4(); e.rotation_mode = 'QUATERNION'; e.keyframe_insert('location', frame=f); e.keyframe_insert('rotation_quaternion', frame=f)
+        c = (hx[0]+hx[1])/2; up = ((c-hx[2]).normalized()*.45+Vector((0, -.12, .75))).normalized(); n = (hx[3]+Vector((0, -.05, .05))-c).normalized(); x = up.cross(n).normalized(); up = n.cross(x); x, n = x*math.cos(roll)-n*math.sin(roll), n*math.cos(roll)+x*math.sin(roll); e.matrix_world = Matrix.Translation(c+up*.035+n*lift) @ Matrix((x, up, n)).transposed().to_4x4(); e.rotation_mode = 'QUATERNION'; e.keyframe_insert('location', frame=f); e.keyframe_insert('rotation_quaternion', frame=f)
 def r_phone():
     home(); arm, b, r = base_person(WHO3, 'f_cell_phone_textmessage', (0, -.2, 0), 0, 60); e, a = phone(); nod(arm, 'Head', (1, 0, 0), rad(6)); bpy.context.view_layer.update()
     pocket(arm, e, 64)
     area((-1.2, -1.6, 2.0), (0, -.2, 1.4), .8, 40, (1, .82, .62)); area((.05, -.55, 1.15), (0, -.25, 1.5), .1, .8, (.8, .88, 1)); camera([(0, (-.62, -1.45, 1.42), (.02, -.3, 1.47), (0, -.25, 1.5)), (60, (-.36, -1.36, 1.44), (.02, -.3, 1.49), (0, -.25, 1.5))], 40, 2.0); quality(exposure=.4)
 def r_app():
     """Over the shoulder: the shopping app is swiped away."""
-    home(); arm, b, r = base_person(WHO3, 'f_cell_phone_textmessage', (0, -.2, 0), 0, 60); e, a = phone('home'); app = plane(.068, .1435, imgmat('phapp', TX+'app.png', .15, 1.5), (0, 0, .0044)); app.parent = e; pocket(arm, e, 24)
+    home(); arm, b, r = base_person(WHO3, 'f_cell_phone_textmessage', (0, -.2, 0), 0, 60); e, a = phone('home'); app = plane(.068, .1435, imgmat('phapp', TX+'app.png', .15, 1.5), (0, 0, .0044)); app.parent = e; pocket(arm, e, 24, .0415, rad(14))
     key(app, 'location', [(3, (0, 0, .0044)), (9, (0, .012, .0044)), (17, (0, .066, .0044))]); key(app, 'scale', [(3, (1, 1, 1)), (9, (.80, .80, 1)), (17, (.02, .02, 1))]); sc().frame_set(0); bpy.context.view_layer.update(); M = e.matrix_world; c = M.translation; n = (M.to_3x3() @ Vector((0, 0, 1))).normalized(); up = (M.to_3x3() @ Vector((0, 1, 0))).normalized(); x = (M.to_3x3() @ Vector((1, 0, 0))).normalized()
     camera([(0, c+n*.34-x*.10-up*.06, c+up*.018, c), (20, c+n*.30-x*.08-up*.05, c+up*.018, c)], 42, 3.2); sc().camera.data.clip_start = .15; area(tuple(c+n*.5+x*.4), tuple(c), .3, 3, (1, .84, .66)); quality(exposure=.35)
 def r_down():
