@@ -37,7 +37,8 @@ def footage(n, f):
     L = have[n]; f = max(L[0], min(f, L[-1])); a = max(x for x in L if x <= f)
     if f-a < .02: return src(n, a)
     b = min(x for x in L if x > a); k = (f-a)/(b-a)
-    if k > .98: return src(n, b)
+    if k > .98 or (b-a == 1 and k >= .5): return src(n, b)
+    if b-a == 1: return src(n, a)      # fast action: real frames only
     A, B = src(n, a), src(n, b); F, G, eA, eB = flow(n, a, b); h, w = A.shape[:2]; Ft, ea = splat(F, eA, k); Gt, eb = splat(G, eB, 1-k); up = lambda q: cv2.resize(cv2.medianBlur(q, 3), (w, h), interpolation=cv2.INTER_LINEAR); Ft = np.dstack([up(Ft[..., 0]), up(Ft[..., 1])])/Z; Gt = np.dstack([up(Gt[..., 0]), up(Gt[..., 1])])/Z; gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
     wa = cv2.remap(A, gx-Ft[..., 0]*k, gy-Ft[..., 1]*k, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT); wb = cv2.remap(B, gx-Gt[..., 0]*(1-k), gy-Gt[..., 1]*(1-k), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT); p, q = (1-k)*np.exp(-np.minimum(up(ea), 12)), k*np.exp(-np.minimum(up(eb), 12)); q = cv2.GaussianBlur(q/(p+q+1e-9), (0, 0), 1)[..., None]; return wa*(1-q)+wb*q
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); VIG = (1-.42*np.clip((((xx-W/2)/(W*.75))**2+((yy-H*.5)/(H*.66))**2)-.35, 0, 1))[..., None]; rg = np.random.default_rng(1); GR = [cv2.GaussianBlur(rg.normal(0, 1, (H, W)).astype(np.float32), (0, 0), .7)[..., None]*2.6 for _ in range(6)]

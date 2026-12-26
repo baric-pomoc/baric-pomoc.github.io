@@ -28,9 +28,17 @@ def r_away():
     home(); desk(m=dkw()); chair((.55, .25, 0), 2.2); e, P = laptop((0, -.50, .745), 0, 'shop', 1); P.rotation_euler[0] = rad(.5); cup((-.27, -.52, .745)); base_person(WHO3, 'f_walk_slow_01', (-.38, .75, 0), pi+.1, 6, 'xy', loop=True); camera([(0, (-.30, -1.55, 1.17), (.05, .4, 1.20), (0, -.5, .76)), (50, (-.22, -1.68, 1.20), (.05, .4, 1.22), (0, -.5, .76))], 36, 1.4); quality(exposure=.4)
 def r_window():
     recast(name=WHO3, anim='f_walk_neutral', loc=(-1.95, 2.6, 0), rz=rad(-28), offset=6, kw=dict(loop=True, gamma=1)); enter(); [box(.1, 4.6, 3.6, D.materials['wall'], (x, 6.35, 1.8)) for x in (-4.45, 4.45)]; area((-3.2, -.5, 2.4), (-1.6, 1.8, 1.2), 1, 170, (1, .80, .58)); recam([(0, (-.35, -1.9, 1.30), (-2.05, 3.0, 1.55), (-1.9, 2.2, 1.3)), (30, (-.45, -2.3, 1.30), (-2.05, 3.0, 1.55), (-1.6, 1.4, 1.3))], 30, 2.4, exposure=.7)
+    for o in D.objects: o.hide_render = o.type == 'MESH' and any(m and m.name.startswith(('wg', 'dg')) for m in o.data.materials)      # spotless window: the panes only mirrored the studio lamps
 def calc(loc, rz=0):
     e = empty(loc, (0, 0, rz)); O = [box(.085, .15, .012, mat('cb', (.03, .03, .032), .35, .3), (0, 0, .006), bev=.004), plane(.070, .026, imgmat('cs', TX+'calc.png', .2, .5), (0, .050, .0124))]; k1, k2 = mat('k1', (.10, .10, .105), .45), gold(.35)
     O += [box(.0135, .0125, .004, k2 if i == 3 else k1, (-.0255+i*.017, .022-j*.0175, .0135), bev=.002) for i in range(4) for j in range(5)]; return under(e, O)
+def calc(loc, rz=0):
+    e = empty(loc, (0, 0, rz)); O = [box(.085, .15, .012, mat('cb', (.03, .03, .032), .35, .3), (0, 0, .006), bev=.004), plane(.070, .026, imgmat('cs', TX+'calc.png', .2, .5), (0, .050, .0124))]; k1, k2 = mat('k1', (.10, .10, .105), .45), gold(.35)
+    O += [box(.0135, .0125, .004, k2 if i == 3 else k1, (-.0255+i*.017, .022-j*.0175, .0135), bev=.002) for i in range(4) for j in range(5)]; return under(e, O)
+    for o in D.objects: o.type == 'LIGHT' and setattr(o, 'visible_glossy', False)      # no soft-box glare on the shop glass
+    for m in D.materials:
+        for q in (m.node_tree.nodes if m.node_tree and any(x.type == 'BSDF_TRANSPARENT' for x in m.node_tree.nodes) else []):
+            if q.type == 'MATH': q.inputs[1].default_value = 0
 def r_budget(): writing(WHO3, 'f_sit_table_breathe_01', reveal('bp', 'budgetA', 'budgetB', .30, .53, [(0, .62), (4, .64), (22, .84), (26, .9)]), 'week', [(0, .66, .465), (4, .67, .465), (22, .80, .455), (34, .80, .45)], [(0, (.08, -.19, 1.02), (-.085, -.40, .765), (-.095, -.40, .765)), (30, (.03, -.20, 1.0), (-.09, -.40, .765), (-.095, -.40, .765))], 46, 2.6, table=dkw(), jit=.0014, extra=lambda: calc((-.235, -.44, .745), pi-.2))
 def hold(arm, side, base, kv, scr='app'):
     """Phone resting in the palm: kv = [(frame, position)], screen tipped towards the face."""
