@@ -19,21 +19,32 @@ def src(n, f):
         while len(raw) > 7: raw.pop(next(iter(raw)))
         raw[n, f] = cv2.imread(f'{FR}/{n}_{f:04d}.png').astype(np.float32)
     return raw[n, f]
-dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); dis.setFinestScale(0); Z = .5
 def flow(n, a, b):
+    """Both flow directions at half size, with how far each can be trusted (they must agree, and the colours must match)."""
     if (n, a, b) not in flows:
         while len(flows) > 2: flows.pop(next(iter(flows)))
-        A, B = (cv2.cvtColor(cv2.resize(np.clip(src(n, f), 0, 255), None, fx=.6, fy=.6, interpolation=cv2.INTER_AREA).astype(np.uint8), cv2.COLOR_BGR2GRAY) for f in (a, b)); h, w = src(n, a).shape[:2]; up = lambda F: cv2.resize(cv2.GaussianBlur(F, (0, 0), 1.5), (w, h))/.6; flows[n, a, b] = up(dis.calc(A, B, None)), up(dis.calc(B, A, None))
+        A, B = (cv2.resize(np.clip(src(n, f), 0, 255), None, fx=Z, fy=Z, interpolation=cv2.INTER_AREA) for f in (a, b)); g = [cv2.cvtColor(np.clip((q/255)**.6*255, 0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY) for q in (A, B)]; F, G = dis.calc(g[0], g[1], None), dis.calc(g[1], g[0], None); h, w = g[0].shape; gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+        def err(P, Q, I, J): m = lambda q: cv2.remap(q, gx+P[..., 0], gy+P[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); return cv2.blur(np.linalg.norm(P+m(Q), axis=2)*1.5+np.abs(I-m(J)).mean(2)/7, (3, 3))
+        flows[n, a, b] = F, G, err(F, G, A, B), err(G, F, B, A)
     return flows[n, a, b]
+def splat(F, E, k):
+    """Carry the flow itself forward to the in-between moment, so object outlines move with the object; best-trusted pixels win."""
+    h, w = E.shape; o = np.argsort(-E, axis=None); y, x = np.divmod(o, w); f = F[y, x]; T = np.zeros((h, w, 3), np.float32); er = np.full((h, w), 1e3, np.float32)
+    for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)): u = np.clip(np.floor(x+f[:, 0]*k).astype(int)+dx, 0, w-1); v = np.clip(np.floor(y+f[:, 1]*k).astype(int)+dy, 0, h-1); better = E[y, x] <= er[v, u]+.3; u, v, q, e = u[better], v[better], f[better], E[y, x][better]; T[v, u, :2] = q; T[v, u, 2] = 1; er[v, u] = e
+    hole = T[..., 2] < 1; bl = cv2.blur(T, (15, 15)); fill = bl[..., :2]/np.maximum(bl[..., 2:], 1e-4); T[hole, :2] = fill[hole]; er[hole] = 40; return T[..., :2], er
 def footage(n, f):
     L = have[n]; f = max(L[0], min(f, L[-1])); a = max(x for x in L if x <= f)
     if f-a < .02: return src(n, a)
-    b = min(x for x in L if x > a); k = (f-a)/(b-a); A, B = src(n, a), src(n, b); F, Bk = flow(n, a, b); h, w = A.shape[:2]; gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)); wa = cv2.remap(A, gx-F[..., 0]*k, gy-F[..., 1]*k, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT); wb = cv2.remap(B, gx-Bk[..., 0]*(1-k), gy-Bk[..., 1]*(1-k), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
-    return wa*(1-k)+wb*k
+    b = min(x for x in L if x > a); k = (f-a)/(b-a)
+    if k > .98: return src(n, b)
+    A, B = src(n, a), src(n, b); F, G, eA, eB = flow(n, a, b); h, w = A.shape[:2]; Ft, ea = splat(F, eA, k); Gt, eb = splat(G, eB, 1-k); up = lambda q: cv2.resize(cv2.medianBlur(q, 3), (w, h), interpolation=cv2.INTER_LINEAR); Ft = np.dstack([up(Ft[..., 0]), up(Ft[..., 1])])/Z; Gt = np.dstack([up(Gt[..., 0]), up(Gt[..., 1])])/Z; gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    wa = cv2.remap(A, gx-Ft[..., 0]*k, gy-Ft[..., 1]*k, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT); wb = cv2.remap(B, gx-Gt[..., 0]*(1-k), gy-Gt[..., 1]*(1-k), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT); p, q = (1-k)*np.exp(-np.minimum(up(ea), 12)), k*np.exp(-np.minimum(up(eb), 12)); q = cv2.GaussianBlur(q/(p+q+1e-9), (0, 0), 1)[..., None]; return wa*(1-q)+wb*q
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); VIG = (1-.42*np.clip((((xx-W/2)/(W*.75))**2+((yy-H*.5)/(H*.66))**2)-.35, 0, 1))[..., None]; rg = np.random.default_rng(1); GR = [cv2.GaussianBlur(rg.normal(0, 1, (H, W)).astype(np.float32), (0, 0), .7)[..., None]*2.6 for _ in range(6)]
-SOFT = {'m_goals', 'm_high', 'm_read', 'm_screen', 'm_work', 'd_goals', 'd_check', 'd_read', 'd_work', 'd_board', 'd_cal', 'r_budget', 'r_desk', 'm_laptop', 'd_open'}; WARM = {'l_pent', 'r_close', 'r_away', 'r_phone', 'r_app', 'r_down', 'r_calm', 'd_run', 'd_window', 'm_aerial'}; GAIN = {'m_work': 1.12, 'm_laptop': 1.12, 'd_read': 1.05, 'd_work': 1.05, 'm_screen': 1.08}
+SOFT = {'m_goals', 'm_high', 'm_read', 'm_screen', 'm_work', 'd_goals', 'd_check', 'd_read', 'd_work', 'd_board', 'd_cal', 'r_budget', 'r_desk', 'm_laptop', 'd_open'}; WARM = {'l_pent', 'r_close', 'r_away', 'r_phone', 'r_app', 'r_down', 'r_calm', 'd_run', 'd_window', 'm_aerial'}; LOWER = {'m_read': .15, 'm_work': .075}; GAIN = {'m_work': 1.12, 'm_laptop': 1.12, 'd_read': 1.05, 'd_work': 1.05, 'm_screen': 1.08}
 def grade(im, n):
     """Upscale, crisp edges, soft highlight bloom, one warm black-and-gold look for all four films."""
+    if n in LOWER: h = im.shape[0]; p = int(h*LOWER[n]); q = int(h*.045); im = np.vstack([cv2.resize(im[:q], (im.shape[1], p+q), interpolation=cv2.INTER_CUBIC), im[q:h-p]])      # headroom for the title
     x = cv2.resize(im, (W, H), interpolation=cv2.INTER_LANCZOS4); x += (x-cv2.GaussianBlur(x, (0, 0), 1.7))*.6; s = cv2.resize(np.clip(im-172, 0, None), (W//6, H//6), interpolation=cv2.INTER_AREA); b = cv2.GaussianBlur(s, (0, 0), 7)+.6*cv2.GaussianBlur(s, (0, 0), 24); x += cv2.resize(b, (W, H))*(.30 if n in SOFT else .38 if n in WARM else .75)
     x = np.clip(x*GAIN.get(n, 1), 0, 255)/255; 
     if n == 'l_coast': g = x.mean(2, keepdims=True); k = np.clip((x[..., :1]-x[..., 2:])*9, 0, 1)*np.clip((yy[..., None]-780)/60, 0, 1); x = x*(1-k)+(g*np.array([1.03, .99, .97], np.float32))**1.18*.86*k      # black paint stays black under a blue sky
