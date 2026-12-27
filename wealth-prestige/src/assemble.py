@@ -29,7 +29,7 @@ def caption(c,t):
 TITLE={'v_scroll':('VALUE CREATES OPPORTUNITY',None,'value'),'s1_shake':('UNDERSTAND. EXPLAIN. PERSUADE.',None,''),'f_sky':('YOUR NEXT SKILL COULD','CHANGE YOUR FUTURE.','')}
 def overlay(c,n,t,D):
     if n not in TITLE: return
-    a,b,_=TITLE[n];k=E(t,.35)*(1-S(t,D-.45,.4));p=skia.Paint();y0=560 if not b else 60
+    a,b,_=TITLE[n];k=E(t,.35)*(1-S(t,D-.45,.4)*(n!='f_sky'));p=skia.Paint();y0=560 if not b else 60
     if n=='f_sky': p.setShader(skia.GradientShader.MakeLinear([skia.Point(0,0),skia.Point(0,760)],[al(0xF0080605,k),al(0xC8080605,k),0],[0,.5,1]));c.drawPaint(p);TR(c,a,W/2,250,96,IVO,'P',t,.35);TR(c,b,W/2,370,96,0xFFFFDF9A,'P',t,.7)
     else: p.setShader(skia.GradientShader.MakeLinear([skia.Point(0,600),skia.Point(0,1080)],[0,al(0xE0000000,k)]));c.drawPaint(p);TR(c,a,W/2,870,76,GL,'P',t,.3);LN(c,W/2-140,896,W/2+140,896,GOLD,.8*k,2.5,S(t,.7,.7))
 DIS=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM);yy,xx=np.mgrid[0:H,0:W].astype(np.float32)
@@ -63,9 +63,14 @@ def pic(i,f):
     c=C[i];l=max(f-round(c['t0']*FPS),0);t=l/FPS;D=c['t1']-c['t0']
     if c['kind']=='m': mg.frame(c['name'],t,D,plan.when(c),SURF);return SURF.toarray(colorType=skia.kBGRA_8888_ColorType)[...,:3].copy()
     s=_s.setdefault(c['name'],Shot(c['name']));[_s.pop(k) for k in list(_s) if k!=c['name'] and len(_s)>2];return s.frame(l)
+def closing(b,f,c0):
+    """keep the closing title on the outgoing picture during the dissolve"""
+    if c0['name']!='f_sky': return b
+    c=SURF.getCanvas();c.resetMatrix();c.writePixels(skia.ImageInfo.Make(W,H,skia.kBGRA_8888_ColorType,skia.kOpaque_AlphaType),np.dstack([b,np.full((H,W),255,np.uint8)]).tobytes(),W*4,0,0)
+    overlay(c,'f_sky',f/FPS-c0['t0'],c0['t1']-c0['t0']);return SURF.toarray(colorType=skia.kBGRA_8888_ColorType)[...,:3].copy()
 def full(f,cap=True):
     t=f/FPS;i=max(k for k,c in enumerate(C) if round(c['t0']*FPS)<=f);X=8;a=pic(i,f);l=f-round(C[i]['t0']*FPS)
-    if i and l<X: u=(l+1)/(X+1);u=u*u*(3-2*u);b=pic(i-1,f);a=cv2.addWeighted(a,u,b,1-u,0)
+    if i and l<X: u=(l+1)/(X+1);u=u*u*(3-2*u);b=closing(pic(i-1,f),f,C[i-1]);a=cv2.addWeighted(a,u,b,1-u,0)
     a=np.clip(a.astype(np.float32)+GRN[f%6],0,255).astype(np.uint8);c=SURF.getCanvas();c.resetMatrix();c.writePixels(skia.ImageInfo.Make(W,H,skia.kBGRA_8888_ColorType,skia.kOpaque_AlphaType),np.dstack([a,np.full((H,W),255,np.uint8)]).tobytes(),W*4,0,0)
     if C[i]['kind']=='3': overlay(c,C[i]['name'],l/FPS,C[i]['t1']-C[i]['t0'])
     if cap: caption(c,t)
