@@ -47,7 +47,7 @@ def notebook(loc, rz=0):
         for i in range(n+1): u = i/n; x = s*u*.147; z = .008+.011*sin(min(1, u*1.35)*pi)**.7*(1-u*.25)+.002; V += [(x, -.103, z), (x, .103, z)]
         F = [(i*2, i*2+2, i*2+3, i*2+1)[::s] for i in range(n)]; o = obj('page', V, F, imgmat('p'+im, TX+im+'.png', .8), True); u = o.data.uv_layers.new(name='UVMap')
         for l in o.data.loops: c = V[l.vertex_index]; u.data[l.index].uv = ((c[0]/.147) if s > 0 else 1+c[0]/.147, (c[1]+.103)/.206)
-        O.append(o); O.append(box(.146, .206, .007, mat('edge', (.75, .72, .65), .9), (s*.073, 0, .0075)))
+        O.append(o); O.append(box(.146, .206, .007, mat('edge', (.75, .72, .65), .9), (s*.073, 0, .0055)))
     return under(e, O)
 def officeshell(day=True, wallback=True):
     fl = wood('oak', (.34, .235, .15), .42, (1.2, 9, 1)); obj('f', [(-9, -8, 0), (9, -8, 0), (9, 3, 0), (-9, 3, 0)], [(0, 1, 2, 3)], fl); w = mat('white', (.78, .76, .73), .8); box(18, 11, .1, w, (0, -2.5, 3.35)); k = mat('mull', (.03, .03, .033), .35, .7)
