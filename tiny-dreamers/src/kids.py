@@ -7,8 +7,8 @@ def head_f(p):
     k=ell(p,(0,.004,.018),(.136,.130,.138))
     k=U(.06,k,ell(p,(0,-.030,-.058),(.098,.090,.082)))
     for s in (-1,1): k=U(.045,k,sph(p,(s*.062,-.078,-.050),.040))
-    k=U(.03,k,ell(p,(0,-.098,-.112),(.030,.022,.018)))
-    k=U(.03,k,ell(p,(0,-.104,-.070),(.036,.022,.024)))
+    k=U(.05,k,ell(p,(0,-.092,-.110),(.034,.024,.020)))
+    k=U(.05,k,ell(p,(0,-.101,-.070),(.042,.023,.026)))
     for s in (-1,1): k=S(.03,k,ell(p,(s*.054,-.140,.006),(.040,.026,.042)))
     k=U(.022,k,ell(p,(0,-.131,-.031),(.0165,.016,.0135)),)
     k=U(.02,k,cap(p,(0,-.118,.01),(0,-.128,-.025),.008,.010))
@@ -36,9 +36,10 @@ def front(x,z):
 EYE=np.array((.0535,-.0985,.006)); ER=.0405
 MZ=-.0700
 
+SSS=.22
 def skin_mat(name,lip):
     """Skin with an exact per-pixel mouth opening driven by object properties."""
-    m=mat(name,rough=.52,attr=True,spec=.28,bump=('noise',420,.05));N,L=nl(m);b=N['Principled BSDF'];out=N['Material Output']
+    m=mat(name,rough=.52,attr=True,spec=.28,bump=('noise',420,.04),sss=SSS);N,L=nl(m);b=N['Principled BSDF'];out=N['Material Output']
     def M(op,a,b_=None,c=None):
         n=N.new('ShaderNodeMath');n.operation=op
         for i,x in enumerate((a,b_,c)):
@@ -108,14 +109,14 @@ class Kid:
         s.name=name;s.root=empty(name);s.pel=empty(name+'_pel',s.root,(0,0,.36));s.chest=empty(name+'_chest',s.pel)
         s.neck=empty(name+'_neck',s.chest,(0,.004,.285));s.head=empty(name+'_head',s.neck,(0,-.004,HC-.36-.285));s.head.scale=(1.1,)*3
         s.seed=seed;s.skinc=np.array(lin(skin));s.hairc=np.array(lin(hairc))
-        s.mskin=skin_mat(name+'_skin',lip);s.mlid=mat(name+'_lid',rough=.52,attr=True,spec=.28)
+        s.mskin=skin_mat(name+'_skin',lip);s.mlid=mat(name+'_lid',rough=.52,attr=True,spec=.28,sss=SSS)
         s.mdark=mat(name+'_dark',tuple(s.hairc*.45),rough=.6);s.build_head(iris,irisd);s.build_limbs()
         s.book_on=True
     # head -------------------------------------------------------------------
     def build_head(s,iris,irisd):
         v,f=head_mesh();c=np.tile(s.skinc,(len(v),1))
         bl=np.zeros(len(v))
-        for sx in(-1,1): bl+=.60*np.exp(-(((v[:,0]-sx*.074)/.027)**2+((v[:,2]+.044)/.021)**2))*(v[:,1]<0)
+        for sx in(-1,1): bl+=.66*np.exp(-(((v[:,0]-sx*.076)/.030)**2+((v[:,2]+.044)/.021)**2))*(v[:,1]<0)
         bl+=.38*np.exp(-((v-np.array((0,-.146,-.031)))**2).sum(1)/.016**2)
         bl+=.30*np.clip((np.abs(v[:,0])-.135)/.015,0,1)
         blush=s.skinc*np.array((1.12,.60,.55));c=c*(1-bl[:,None])+blush*bl[:,None]
@@ -123,14 +124,14 @@ class Kid:
         for k in('mx','mw','mz','ms','mu','ml'): s.face[k]=.01
         s._mk=None
         mb=mat(s.name+'_mouth','#7a1c26',rough=.7);s.bag=uv_sphere(s.name+'_bag',1,mb,s.head,scale=(.050,.040,.042));s.bag.location=(0,-.070,MZ-.005)
-        s.tongue=uv_sphere('tongue',1,mat('tongue','#d8606a',rough=.4,sss=.1),s.head,scale=(.023,.026,.010))
+        s.tongue=uv_sphere('tongue',1,mat('tongue','#e8707a',rough=.4,emit=.18),s.head,scale=(.023,.026,.010))
         th=np.linspace(-1,1,17);tv=[];tf=[]
         for i,a in enumerate(th):
             x=.036*a;y=-.1130+.024*a*a
             for dy,dz in((0,.006),(-.0015,0),(0,-.0055),(.004,-.0055),(.004,.006)): tv.append((x,y+dy,dz*(1-.25*a*a)))
         for i in range(16):
             for j in range(5): k=(j+1)%5;tf.append((i*5+j,i*5+k,i*5+5+k,i*5+5+j))
-        s.teeth=mesh_obj('teeth',tv,tf,mat('teeth','#fbf7ee',rough=.25),s.head)
+        s.teeth=mesh_obj('teeth',tv,tf,mat('teeth','#fffaf2',rough=.25,emit=.30),s.head)
         me=eye_mat(s.name+'_iris',iris,irisd);hl=mat('hl','#ffffff',emit=1.6)
         s.eyes=[]
         for sx in(-1,1):
@@ -200,7 +201,7 @@ class Kid:
     # pose -------------------------------------------------------------------
     def face_pose(s,smile=.6,jaw=0,wide=0,rnd=0,brow=0,brow_ang=0,browL=None,blink=0,squint=0,wideeye=0,gaze=(0,0)):
         """jaw 0..1; wide -1..1; rnd 0..1; gaze yaw,pitch radians."""
-        w=(.027+.009*smile+.006*wide)*(1-.52*rnd);cu=.0165*smile*(1-.7*rnd)
+        w=(.0275+.0135*smile+.007*wide)*(1-.52*rnd);cu=.0200*smile*(1-.7*rnd)
         mu=.0008+.0050*jaw+.0045*rnd*jaw;ml=.0009+.029*jaw*(1-.1*rnd)
         if smile>.8: mu*=.6
         z=MZ-.45*cu+.002*rnd
@@ -221,16 +222,16 @@ class Kid:
         for i,(e,ball,up,lo,hls) in enumerate(s.eyes):
             sx=(-1,1)[i];yaw,pit=gaze;yaw=np.clip(yaw,-.6,.6);pit=np.clip(pit,-.4,.4)
             ball.rotation_euler=(-pit,0,yaw-sx*.20*.75)
-            op=math.radians(44+17*wideeye-12*squint)+pit*.35
+            op=math.radians(53+14*wideeye-17*squint)+pit*.35
             cl=math.radians(-14)
-            lw=math.radians(40+9*wideeye-24*squint-10*max(smile-.5,0))
-            b=np.clip(blink,0,1);up.rotation_euler=(-(op*(1-b)+cl*b),sx*.07,0)
+            lw=math.radians(50+8*wideeye-30*squint-12*max(smile-.5,0))
+            b=np.clip(blink,0,1);up.rotation_euler=(-(op*(1-b)+cl*b),-sx*.05,0)
             lo.rotation_euler=((lw*(1-b)+math.radians(15)*b),sx*-.05,0)
             for h in hls: h.hide_render=bool(b>.45)
         for i in(0,1):
             sx=(-1,1)[i];br=brow if (browL is None or i==0) else browL
-            u=np.linspace(0,1,14);x=sx*(.022+.062*u);zz=.071+.013*np.sin(np.pi*(.30+.52*u))-.006*u+.015*br+brow_ang*(.5-u)*.03-.005*b
-            y=front(x,zz)-.0025;P=np.stack([x,y,zz],-1);r=.0052*np.interp(u,[0,.25,.7,1],[.6,1,.8,.25])
+            u=np.linspace(0,1,14);x=sx*(.022+.062*u);zz=.071+.013*np.sin(np.pi*(.30+.52*u))-.006*u+.017*br+brow_ang*(.5-u)*.03-.005*b
+            y=front(x,zz)-.0025;P=np.stack([x,y,zz],-1);r=.0068*np.interp(u,[0,.25,.7,1],[.65,1,.8,.28])
             set_co(s.brows[i],tube_verts(P,r,10,flat=.7))
     def pose(s,loc=(0,0,0),yaw=0,crouch=0,lean=0,side=0,twist=0,head=(0,0,0),hands=None,hk=('relax','relax'),palm=(None,None),feet=None,pole=None,swing=0,breath=0,scale=1,local=False,**fc):
         """hands: [right,left] targets in chest-rest space (root coords). feet: [(x,y,z,pitch)]*2."""
@@ -464,6 +465,15 @@ class Mira(Kid):
                 d=q[:,:2]-kk[:2];w=np.exp(-((q-kk)**2).sum(1)/.055**2);dr=kk[1]*-1
                 q[:,1]-=w*max(dr-.045,0)*1.0
             V[i]=q
+        # cloth collision: push every skirt vertex outside both legs, then relax the dent over its neighbours
+        from scipy.ndimage import gaussian_filter
+        if crouch>.02:
+            o=np.stack([np.sin(th),-np.cos(th),0*th],-1);push=np.zeros((n,m));lr=np.interp(np.linspace(0,1,22),[0,.3,.5,.75,1],[.042,.036,.030,.029,.0205])+.015
+            for p_ in s.lp:
+                L=np.asarray(p_[3])[:16];d=L[None,None]-V[:,:,None];al=(d*o[None,:,None]).sum(-1);pe=((d*d).sum(-1)-al*al).clip(0);R=lr[None,None,:16]
+                push=np.maximum(push,np.where((pe<R*R)&(al>-R),al+np.sqrt((R*R-pe).clip(0)),0).max(-1))
+            push*=np.linspace(0,1,n)[:,None]**.3;gs=gaussian_filter(push,(1.6,2.6),mode=('nearest','wrap'));gs*=push.max()/max(gs.max(),1e-6) if push.max()>0 else 1
+            V+=np.maximum(np.maximum(gs,push),0)[...,None]*o[None];V[...,2]=np.maximum(V[...,2],.012)
         set_co(s.skirt,V)
         for i in(0,1):
             sx=(-1,1)[i];a,e,w,P=s.ap[i];q=spline([a+(a-e)*.12+np.array((-sx*.012,0,.002)),a,a*.6+e*.4,a*.35+e*.65],16)

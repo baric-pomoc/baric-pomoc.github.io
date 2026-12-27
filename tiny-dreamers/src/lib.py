@@ -194,14 +194,14 @@ def mat(name,col='#ffffff',rough=.6,attr=False,sss=0,sheen=0,bump=None,metal=0,e
     return m
 def hair_mat(name,rough=.5,spec=.4):
     m=mat(name,rough=rough,attr=True,spec=spec);return m
-def eye_mat(name,iris,dark,R=.72,P=.42):
+def eye_mat(name,iris,dark,R=.72,P=.37):
     m=mat(name,rough=.06,spec=.5);N,L=nl(m);b=N['Principled BSDF']
     co=N.new('ShaderNodeTexCoord');sx=N.new('ShaderNodeSeparateXYZ');L.new(co.outputs['Object'],sx.inputs[0])
     vm=N.new('ShaderNodeVectorMath');vm.operation='MULTIPLY';vm.inputs[1].default_value=(1,0,1);L.new(co.outputs['Object'],vm.inputs[0])
     ln=N.new('ShaderNodeVectorMath');ln.operation='LENGTH';L.new(vm.outputs[0],ln.inputs[0])
     cr=N.new('ShaderNodeValToRGB');e=cr.color_ramp.elements;i=np.array(lin(iris));d=np.array(lin(dark))
     e[0].position=0;e[0].color=(.004,.003,.003,1);e[1].position=P;e[1].color=(.004,.003,.003,1)
-    for pos,c in((P+.03,d*.8),(P+.10,i*.9),(R-.09,i*1.25),(R-.035,d*.8),(R+.01,d*.45),(R+.045,np.array((.86,.86,.87)))):
+    for pos,c in((P+.03,d*.9),(P+.09,i*.85),(R-.10,i*1.35),(R-.035,d*1.0),(R+.01,d*.5),(R+.045,np.array((.86,.86,.87)))):
         x=e.new(pos);x.color=(*np.clip(c,0,1),1)
     L.new(ln.outputs['Value'],cr.inputs[0])
     # brighter lower iris for depth
@@ -210,6 +210,11 @@ def eye_mat(name,iris,dark,R=.72,P=.42):
     lt=N.new('ShaderNodeMath');lt.operation='LESS_THAN';lt.inputs[1].default_value=R;L.new(ln.outputs['Value'],lt.inputs[0])
     mx=N.new('ShaderNodeMix');mx.inputs[2].default_value=1.0;L.new(lt.outputs[0],mx.inputs[0]);L.new(mr.outputs[0],mx.inputs[3])
     h=N.new('ShaderNodeHueSaturation');L.new(cr.outputs[0],h.inputs['Color']);L.new(mx.outputs[0],h.inputs['Value'])
+    # fine radial fibres in the iris
+    at=N.new('ShaderNodeMath');at.operation='ARCTAN2';L.new(sx.outputs['X'],at.inputs[0]);L.new(sx.outputs['Z'],at.inputs[1]);cx=N.new('ShaderNodeCombineXYZ');L.new(at.outputs[0],cx.inputs[0]);L.new(ln.outputs['Value'],cx.inputs[1])
+    ms_=N.new('ShaderNodeMapping');ms_.inputs['Scale'].default_value=(9,1.6,1);L.new(cx.outputs[0],ms_.inputs[0]);tn=N.new('ShaderNodeTexNoise');tn.inputs['Scale'].default_value=1.6;L.new(ms_.outputs[0],tn.inputs['Vector'])
+    fr=N.new('ShaderNodeMapRange');fr.inputs['From Min'].default_value=.3;fr.inputs['From Max'].default_value=.7;fr.inputs['To Min'].default_value=.72;fr.inputs['To Max'].default_value=1.30;L.new(tn.outputs['Fac'],fr.inputs['Value'])
+    ml_=N.new('ShaderNodeMath');ml_.operation='MULTIPLY';L.new(mr.outputs[0],ml_.inputs[0]);L.new(fr.outputs[0],ml_.inputs[1]);L.new(ml_.outputs[0],mx.inputs[3])
     # back half is white
     L.new(h.outputs[0],b.inputs['Base Color'])
     return m

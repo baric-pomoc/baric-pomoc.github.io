@@ -13,3 +13,14 @@ LINES={1:[(1.15,'mira',"Pogo, did you hear that?",1.7),(4.75,'theo',"Something's
 MOOS={1:[(3.35,'cow',1.25),(16.55,'cow',.85),(20.15,'cow',.85),(21.0,'pogo',.60),(23.7,'mira',.75),(23.72,'theo',.72),(23.7,'pogo',.75),(23.75,'cow',.8)],2:[]}
 YAY={1:[],2:[(23.25,.8)]}
 LAUGH={1:[(21.45,'theo',.65),(21.5,'mira',.6)],2:[]}
+
+# ---- episodes 3-6: the four-format test --------------------------------------------------
+DURS={1:25.,2:25.,3:23.,4:25.,5:22.,6:25.}
+TITLES={3:'Can You Guess Who Says Moo',4:'Which Fruit Disappeared',5:'Can You Count to Five',6:'Sharing Is Fun'}
+LINES[3]=[(1.62,'theo',"Whoa! What was that?",1.3),(3.35,'mira',"Is it a duck,",.82),(4.72,'mira',"a cow,",.55),(5.85,'mira',"or a cat?",.70),(7.35,'mira',"Can you guess?",1.1),
+ (13.90,'theo',"It's a cow!",1.0),(15.0,'mira',"Yes! Cows say MOO!",1.85),(20.75,'mira',"Great guessing!",1.15)]
+LINES[4]=[(.55,'theo',"Look at all these fruits!",1.75),(6.72,'mira',"Wait! Pogo!",1.15),(8.55,'theo',"Oh no! One fruit is missing!",2.3),(13.45,'mira',"Can you remember?",1.3),(19.25,'theo',"The banana!",1.0),(20.6,'pogo',"Oops!",.65),(22.95,'mira',"Great memory!",1.15)]
+LINES[5]=[(1.2,'pogo',"Oh! A little duck!",1.6),(4.45,'theo',"One...",.6),(5.75,'theo',"two!",.6),(8.6,'mira',"Three...",.7),(10.45,'mira',"four!",.7),(13.45,'pogo',"Five!",.75),
+ (16.6,'theo',"One,",.55),(17.25,'theo',"two,",.55),(17.9,'theo',"three,",.55),(18.55,'theo',"four,",.55),(19.2,'theo',"five!",.7),(20.4,'mira',"You did it!",1.05)]
+LINES[6]=[(1.25,'mira',"Can I play too, Pogo?",1.4),(3.05,'pogo',"Mine!",.65),(5.25,'theo',"You have two blocks!",1.5),(11.95,'pogo',"Oops!",.65),(13.85,'mira',"Let's build it together!",1.65),(16.75,'pogo',"Okay!",.65),(20.35,'theo',"We did it together!",1.4),(22.95,'pogo',"Sharing is fun!",1.4)]
+CUTX={3:[1.5,3,7,11,14.6,17],4:[4,8,13,18,22],5:[3,7,12,16,20],6:[2.75,4,8,13,15.5,18,22]}

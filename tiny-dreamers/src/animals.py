@@ -8,6 +8,7 @@ class Quad:
         v,fc=sdf_mesh(f,lo,hi,step);o=mesh_obj(name,v,fc,mat,parent,colf(v)*.8)
         if n: fur(name+'_fur',f,v,fc,int(n*2.0*s.dens),L,flow,colf,hm,parent,rad=rad*.62,clump=.38,dens=dens,seed=len(name)*7,**k)
         return o
+    lo_=50;lt_=.04
     def eyes_(s,c,r,iris,dark,skin,yawo=.22,lash=False):
         me=eye_mat(s.name+'iris',iris,dark,R=.80,P=.50);hl=mat('hl','#ffffff',emit=1.6);dk=mat('dk','#24150e',rough=.5);ld=mat('lidm',skin,rough=.7);s.eyes=[]
         for sx in(-1,1):
@@ -33,16 +34,23 @@ class Quad:
         b=float(np.clip(blink,0,1))
         for i,(e,ball,up,lo,hs) in enumerate(s.eyes):
             sx=(-1,1)[i];ball.rotation_euler=(-float(np.clip(gaze[1],-.35,.35)),0,float(np.clip(gaze[0],-.5,.5))-sx*yawo*.8)
-            up.rotation_euler=(-(math.radians(46+20*wideeye-14*squint)*(1-b)+math.radians(-16)*b),sx*.10,0)
+            up.rotation_euler=(-(math.radians(s.lo_+20*wideeye-14*squint)*(1-b)+math.radians(-16)*b),sx*s.lt_,0)
             lo.rotation_euler=(math.radians(48+8*wideeye-26*squint-12*smile)*(1-b)+math.radians(17)*b,sx*-.05,0)
             for h in hs: h.hide_render=bool(b>.45)
-    def pose(s,loc=(0,0,0),yaw=0,pitch=0,roll=0,z=0,squash=0,head=(0,0,0),ears=0,ear2=None,tail=0,tailup=0,jaw=0,tongue=0,legs=(0,0,0,0),legz=(0,0,0,0),scale=1,brow=0,headz=0,**ek):
+    def pose(s,loc=(0,0,0),yaw=0,pitch=0,roll=0,z=0,squash=0,head=(0,0,0),ears=0,ear2=None,tail=0,tailup=0,jaw=0,tongue=0,legs=(0,0,0,0),legz=(0,0,0,0),scale=1,brow=0,headz=0,sit=0,by=0,reach=None,legr=(0,0,0,0),**ek):
         """head yaw,pitch(+down),roll ; legs swing angles FR FL BR BL ; squash>0 flattens."""
         s.root.location=(loc[0],loc[1],loc[2]+z);s.root.rotation_euler=(0,0,yaw);q=1-squash
         s.root.scale=(scale/math.sqrt(q),scale/math.sqrt(q),scale*q)
-        s.body.location=s.piv;s.body.rotation_euler=(pitch,roll,0)
-        s.head.location=Vector(s.h0)+Vector((0,0,headz));s.head.rotation_euler=(head[1],head[2],head[0])
-        for i,l in enumerate(s.legs): l.rotation_euler=(legs[i],0,0);l.location=Vector(s.l0[i])+Vector((0,0,legz[i]))
+        # sit 0..1: rump on the floor, chest up, front paws free (reach = root-space targets for the two front paws)
+        pitch=pitch-.80*sit;s.body.location=Vector(s.piv)+Vector((0,by,-.095*sit));s.body.rotation_euler=(pitch,roll,0)
+        s.head.location=Vector(s.h0)+Vector((0,-.045*sit,headz-.010*sit));s.head.rotation_euler=(head[1]+.80*sit,head[2],head[0]);tailup=tailup-.75*sit
+        for i,l in enumerate(s.legs):
+            hind=i>1;sx=(-1,1)[i%2];l.rotation_euler=(legs[i]+(-.62*sit if hind else .35*sit),legr[i]-sx*(.22*sit if hind else 0),sx*.25*sit if hind else 0);l.location=Vector(s.l0[i])+Vector((sx*.018*sit if hind else 0,0,legz[i]));l.scale=(1,1,1)
+        if reach is not None:
+            B=Matrix.Translation(s.body.location)@s.body.rotation_euler.to_matrix().to_4x4();Bi=B.inverted()
+            for i in(0,1):
+                if reach[i] is None: continue
+                q=reach[i];w=q[3] if len(q)>3 else 1;d=Bi@Vector(q[:3])-Vector(s.l0[i]);n=max(d.length,1e-4);Q=Vector((0,0,-1)).rotation_difference(d);l=s.legs[i];Q0=l.rotation_euler.to_quaternion();l.rotation_euler=Q0.slerp(Q,w).to_euler();l.scale=(1,1,1+(min(max(n/.165,.75),1.75)-1)*w)
         for i,e in enumerate(s.ears): 
             sx=(-1,1)[i];v=ears if (ear2 is None or i==0) else ear2;s.ear_pose(e,sx,v)
         s.tail.rotation_euler=(s.t0-tailup,0,tail)
@@ -245,14 +253,16 @@ class Lion(Quad):
         s.eyes_(ec,.037,'#9a6424','#2e1808',tuple(G*np.array((.8,.75,.7))));s.brows=[];s.b0=[];s.pose()
     def ear_pose(s,e,sx,v): e.rotation_euler=(0,sx*.35,0)
 
+YEL=np.array(lin('#FFD242'))*np.array((1.22,1.10,1.0))
 class Duck(Quad):
     def __init__(s):
-        super().__init__('Duck');Y=np.array(lin('#FFD23C'));skin=mat('dskin',rough=.85,attr=True,spec=.15);hm=hair_mat('dfur',rough=.6,spec=.2);ye=lambda p:np.tile(Y,(len(p),1))
+        super().__init__('Duck');Y=YEL;skin=mat('dskin',rough=.85,attr=True,spec=.15);hm=hair_mat('dfur',rough=.6,spec=.2);ye=lambda p:np.tile(Y,(len(p),1))
         s.piv=(0,0,0);s.h0=(0,0,.02);s.legs=[];s.l0=[];s.tail=empty('t',s.body);s.t0=0
         fb=lambda p:ell(p,(0,.06,-.20),(.145,.15,.125));dw=lambda p:np.stack([p[:,0]*2,.6+0*p[:,0],-.6+0*p[:,0]],-1)
         s.part('b',fb,(-.18,-.12,-.36),(.18,.24,-.04),.009,s.body,skin,ye,7000,.022,dw,hm)
+        s.ears=[]
         for x in(-1,1):
-            e=empty('w',s.body,(x*.135,.03,-.17));e.rotation_euler=(.1,-x*.25,x*.1);s.part('w',lambda p:ell(p,(0,.03,-.02),(.026,.075,.055)),(-.05,-.08,-.1),(.05,.14,.06),.007,e,skin,lambda p:ye(p)*.93,2200,.022,lambda p:np.stack([0*p[:,0],1+0*p[:,0],-.7+0*p[:,0]],-1),hm)
+            e=empty('w',s.body,(x*.135,.03,-.17));s.ears.append(e);s.part('w',lambda p:ell(p,(0,.03,-.02),(.026,.075,.055)),(-.05,-.08,-.1),(.05,.14,.06),.007,e,skin,lambda p:ye(p)*.93,2200,.022,lambda p:np.stack([0*p[:,0],1+0*p[:,0],-.7+0*p[:,0]],-1),hm)
         s.head=empty('head',s.body);ec=np.array((.066,-.100,.030));fh0=lambda p:U(.05,ell(p,(0,0,.015),(.138,.128,.132)),ell(p,(0,-.03,-.035),(.12,.10,.08)))
         def fh(p):
             k=fh0(p)
@@ -270,6 +280,70 @@ class Duck(Quad):
         sdf_obj('bk',fbk,(-.07,-.22,-.06),(.07,-.04,.03),.0045,bk,s.head);dk=mat('nst','#a8550d')
         for x in(-1,1): uv_sphere('n',1,dk,s.head,(x*.015,-.139,-.0045),10,6,(.004,.006,.003))
         s.jaw=empty('jaw',s.head,(0,-.08,-.038));s.jmax=.35;sdf_obj('j',lambda p:ell(p,(0,-.045,-.003),(.043,.052,.012)),(-.06,-.12,-.03),(.06,.03,.03),.0045,mat('bk2','#E87A14',rough=.4),s.jaw)
-        s.g0=(0,-.045,.005);s.tong=uv_sphere('tng',1,mat('tng','#ee7f8c'),s.jaw,s.g0,20,12,(.02,.034,.006));s.ears=[]
+        s.g0=(0,-.045,.005);s.tong=uv_sphere('tng',1,mat('tng','#ee7f8c'),s.jaw,s.g0,20,12,(.02,.034,.006));s.full()
         s.eyes_(ec,.037,'#5a3a22','#1c0f08',tuple(Y*np.array((.92,.86,.8))));s.brows=[];s.b0=[];s.pose()
-    def ear_pose(s,*a): pass
+    def full(s): pass
+    def ear_pose(s,e,sx,v): e.rotation_euler=(.1,-sx*(.25+1.1*v),sx*.1)
+class Duckling(Duck):
+    """whole baby duck: bust + legs, webbed feet and a perky tail"""
+    lo_=60;lt_=-.16
+    def full(s):
+        Y=YEL;skin=mat('dskin2',rough=.85,attr=True,spec=.15);hm=hair_mat('dfur2',rough=.6,spec=.2);ye=lambda p:np.tile(Y,(len(p),1));s.piv=(0,0,.425);s.h0=(0,0,-.012)
+        s.part('tl',lambda p:U(.03,ell(p,(0,.19,-.15),(.055,.06,.045)),cap(p,(0,.20,-.14),(0,.275,-.075),.036,.012)),(-.08,.1,-.22),(.08,.32,-.03),.007,s.body,skin,ye,1600,.022,lambda p:np.stack([0*p[:,0],1+0*p[:,0],.8+0*p[:,0]],-1),hm,gravity=.0)
+        og=mat('dfoot','#F58A1F',rough=.5,sss=.05);s.legs=[];s.l0=[]
+        def ft(p):
+            k=ell(p,(0,-.030,-.158),(.046,.056,.013))
+            for a in(-.55,0,.55): k=U(.012,k,cap(p,(0,.012,-.156),(math.sin(a)*.078,-.030-math.cos(a)*.062,-.160),.013,.011))
+            return np.maximum(U(.012,k,cap(p,(0,0,.03),(0,.008,-.150),.017,.014)),-(p[...,2]+.169))
+        for x in(-1,1): e=empty('leg',s.body);s.legs.append(e);s.l0.append((x*.062,.055,-.255));sdf_obj('ft',ft,(-.11,-.13,-.19),(.11,.06,.06),.005,og,e)
+class Cat(Quad):
+    """Fluffy orange tabby (portrait bust)."""
+    def __init__(s):
+        super().__init__('Cat');G=np.array(lin('#F59A3C'));D=np.array(lin('#C9621A'));W=np.array(lin('#fff4e2'));skin=mat('kskin',rough=.85,attr=True,spec=.15);hm=hair_mat('kfur',rough=.5,spec=.3)
+        s.piv=(0,0,0);s.h0=(0,0,.02);s.legs=[];s.l0=[];s.tail=empty('t',s.body);s.t0=0
+        fb=lambda p:ell(p,(0,.05,-.20),(.125,.115,.14));wb=lambda p:G+(W-G)*(sm((.075-np.abs(p[:,0]))/.03)*(p[:,1]<0))[:,None]
+        s.part('b',fb,(-.16,-.1,-.36),(.16,.2,-.04),.009,s.body,skin,wb,6500,.032,lambda p:np.stack([p[:,0],0*p[:,0],-1+0*p[:,0]],-1),hm)
+        s.head=empty('head',s.body)
+        def fh(p):
+            k=ell(p,(0,0,.008),(.150,.125,.124));k=U(.05,k,ell(p,(0,-.03,-.045),(.128,.095,.072)))
+            for x in(-1,1): k=U(.02,k,ell(p,(x*.025,-.122,-.048),(.034,.030,.026)))
+            for x in(-1,1): k=S(.022,k,ell(p,(x*.066,-.130,.022),(.038,.030,.036)))
+            return k
+        def ch(p):
+            m=np.clip(1.8*np.exp(-(((p-np.array((0,-.13,-.062)))/np.array((.062,.05,.034)))**2).sum(1)),0,1)[:,None]
+            st=(np.sin(np.abs(p[:,0])*150+1.2)>.25)*sm((p[:,2]-.055)/.02)*(np.abs(p[:,0])<.075);ck=(np.sin((p[:,2]+.02)*170)>.35)*sm((np.abs(p[:,0])-.098)/.012)*sm((.03-p[:,2])/.02)
+            c=G+(D-G)*np.clip(st+ck,0,1)[:,None]*.9;return c*(1-m)+W*m
+        ec=np.array((.066,-.100,.022));dn=lambda p:1-.98*(np.exp(-(((np.abs(p[:,0])-ec[0])/.040)**2+((p[:,2]-ec[2])/.042)**2)**2)*(p[:,1]<-.05))
+        s.part('kh',fh,(-.19,-.19,-.14),(.19,.15,.17),.006,s.head,skin,ch,15000,lambda p:np.interp(p[:,1],[-.15,-.09,-.03],[.006,.014,.026])+.018*sm((np.abs(p[:,0])-.11)/.03),lambda p:np.stack([p[:,0]*4,1+0*p[:,0],p[:,2]*2-.2],-1),hm,dens=dn,rad=.0016,gravity=.1)
+        nose=mat('kn','#ee8a86',rough=.35);sdf_obj('nose',lambda p:U(.010,ell(p,(0,0,.003),(.017,.011,.008)),ell(p,(0,0,-.005),(.007,.009,.008))),(-.03,-.03,-.03),(.03,.03,.03),.0025,nose,s.head,loc=(0,-.151,-.026))
+        dk=mat('ml4','#7a3a18',rough=.8);wh=mat('whisk','#fffdf5',rough=.4,emit=.2)
+        for x in(-1,1):
+            P=[]
+            for q in np.linspace(0,1,12):
+                X=x*.044*q;Z=-.054-.017*math.sin(min(q*1.25,1)*math.pi/2)+.018*max(q-.6,0)/.4;y=-.24
+                for _ in range(60): y+=float(fh(np.array([[X,y,Z]]))[0])*.8
+                P.append((X,y-.002,Z))
+            tube_obj('ml',np.array(P),.0026,dk,s.head,8)
+            for j in(-1,0,1): tube_obj('wk',spline([(x*.042,-.146,-.046+.007*j),(x*.115,-.158,-.040+.020*j),(x*.195,-.135,-.050+.036*j)],12),np.linspace(.0017,.0005,12),wh,s.head,6)
+        s.jaw=empty('jaw',s.head,(0,-.055,-.070));s.jmax=.42;sdf_obj('j',lambda p:ell(p,(0,-.050,-.010),(.034,.040,.017)),(-.06,-.11,-.05),(.06,.02,.03),.005,mat('kj',tuple(W),rough=.8),s.jaw);uv_sphere('mi',1,mat('pm','#7a1f28',rough=.6),s.jaw,(0,-.044,.002),20,12,(.028,.038,.008));s.g0=(0,-.05,.006);s.tong=uv_sphere('tng',1,mat('tng','#ee7f8c',rough=.35),s.jaw,s.g0,20,12,(.018,.032,.006))
+        s.ears=[];pk=mat('kpe','#f3a79c',rough=.8)
+        for x in(-1,1):
+            e=empty('ear',s.head,(x*.090,.005,.088));s.ears.append(e);fe=lambda p,x=x:cap(p*np.array((1,2.0,1)),(0,0,0),(x*.030,0,.092),.050,.008)*.6
+            s.part('ear',fe,(-.09,-.05,-.06),(.09,.05,.13),.005,e,skin,lambda p:G+(D-G)*(sm((p[:,2]-.04)/.05)*.7)[:,None],2200,.013,lambda p,x=x:np.stack([x*.4+0*p[:,0],.2+0*p[:,0],1+0*p[:,0]],-1),hm,rad=.0015,dens=lambda p,x=x:1-.97*((p[:,1]<-.008)&(np.abs(p[:,0]-x*.3*np.clip(p[:,2],0,1))<.030)&(p[:,2]>.0)))
+            sdf_obj('pe',lambda p,x=x:cap(p*np.array((1,3.0,1)),(0,0,0),(x*.022,0,.062),.031,.006)*.4,(-.07,-.04,-.05),(.07,.04,.10),.004,pk,e,loc=(0,-.017,.004))
+        s.eyes_(ec,.038,'#5fa83c','#123a10',tuple(G*np.array((.85,.75,.6))));s.brows=[];s.b0=[];s.pose()
+    def ear_pose(s,e,sx,v): e.rotation_euler=(0,sx*(.12+.3*v),sx*.12)
+def clone(q,name):
+    """second actor sharing all mesh / fur data (cheap in memory and in the ray tracer)"""
+    import copy
+    M={};L=[q.root]+list(q.root.children_recursive)
+    for o in L: M[o]=o.copy();bpy.context.scene.collection.objects.link(M[o])
+    for o in L:
+        if o.parent in M: M[o].parent=M[o.parent];M[o].matrix_parent_inverse=o.matrix_parent_inverse
+    def mp(v):
+        if isinstance(v,bpy.types.Object): return M.get(v,v)
+        if isinstance(v,(list,tuple)): return type(v)(mp(x) for x in v)
+        return v
+    c=copy.copy(q)
+    for k,v in list(q.__dict__.items()): c.__dict__[k]=mp(v)
+    c.name=name;return c

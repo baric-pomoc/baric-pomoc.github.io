@@ -9,9 +9,9 @@ for ch,v in {'ɑ':(.9,0,0),'æ':(.9,.6,0),'ʌ':(.7,0,0),'ə':(.45,0,0),'ɚ':(.4,
 CONS={'m':(0,0,0),'b':(0,0,0),'p':(0,0,0),'w':(.2,0,1),'f':(.1,.2,0),'v':(.1,.2,0),'ɹ':(.25,0,.5),'l':(.35,.2,0),'ð':(.25,.1,0),'θ':(.25,.1,0),'s':(.15,.5,0),'z':(.15,.5,0),'t':(.2,.3,0),'d':(.2,.3,0),'n':(.2,.2,0),'k':(.3,.1,0),'ɡ':(.3,.1,0),'ʃ':(.2,0,.6),'h':(.4,0,0),'ʧ':(.2,0,.5),'j':(.2,.5,0),'ŋ':(.25,.1,0),'ɾ':(.25,.2,0),'ʤ':(.2,0,.5)}
 def env_of(a,w=.012):
     n=int(SR*w);return np.sqrt(np.maximum(sg.fftconvolve(a*a,np.ones(n)/n,'same'),0))
-def tts(k,text,who,maxl):
+def tts(k,text,who,maxl,sp=.95):
     voice,p=V[who]
-    text=text.replace('MOO','moo').replace('COW','cow');ph=k.tokenizer.phonemize(text,'en-us');sp=.95
+    text=text.replace('MOO','moo').replace('COW','cow');ph=k.tokenizer.phonemize(text,'en-us')
     for _ in range(6):
         a,sr=k.create(text,voice=voice,speed=sp/p if sp/p>.5 else .5,lang='en-us');L=len(a)/sr/p
         if L<=maxl or sp>1.9: break

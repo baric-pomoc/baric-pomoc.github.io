@@ -59,9 +59,10 @@ def overlay(ep,im,t,f):
         for i,t0 in((0,20.68),(1,21.1)): text(im,"–",415+i*250,300,150,t,t0,23.3,(255,255,255))
         text(im,"YOU DID IT!",540,300,160,t,23.5,99)
 CUTS={1:[90,180,450,600],2:[90,270,450,600]}
+SHARP=(1.6,55,2);STEP=2
 def plate(ep,f,D):
-    if 'draft' in D: f-=f%2
-    im=Image.open(f'{D}/f{f:04d}.png').convert('RGB').resize((W,H),Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6,55,2));a=np.asarray(im,np.float32)/255
+    if 'draft' in D: f-=f%STEP
+    im=Image.open(f'{D}/f{f:04d}.png').convert('RGB').resize((W,H),Image.LANCZOS).filter(ImageFilter.UnsharpMask(*SHARP));a=np.asarray(im,np.float32)/255
     g=a@np.array((.3,.59,.11),np.float32);a=g[...,None]+(a-g[...,None])*1.04
     m=json.load(open(f'{D}/f{f:04d}.json'))
     sm=Image.fromarray((np.clip(a-.86,0,1)/.14*255).astype(np.uint8)).resize((W//8,H//8),Image.BOX).filter(ImageFilter.GaussianBlur(5)).resize((W,H),Image.BICUBIC);a=1-(1-a)*(1-.10*np.asarray(sm,np.float32)/255)

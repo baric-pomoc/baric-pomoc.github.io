@@ -27,3 +27,21 @@ Run from `tiny-dreamers/`. Order matters: audio first, because it writes the lip
     python src/post.py 1
 
 Rendering resumes where it stopped: existing frames are skipped. If a render was killed, delete leftover `*.lock` files first.
+
+## Episodes 3–6 (four formats)
+
+| ep | Title | Length | Script | World |
+|---|---|---|---|---|
+| 3 | Can You Guess Who Says Moo? | 23 s | `ep3.py` | `worlds.Farm` |
+| 4 | Which Fruit Disappeared? | 25 s | `ep4.py` | `worlds.Picnic` |
+| 5 | Can You Count to Five? | 22 s | `ep5.py` | `worlds.Pond` |
+| 6 | Sharing Is Fun! | 25 s | `ep6.py` | `worlds.Playroom` |
+
+Build order for one episode (N = seconds × 30):
+
+1. `python audio4.py EP` – voices, animal sounds, foley, music, lip-sync and subtitle timing
+2. `python portraits.py Duck|Cow|Cat` – picture loops (episode 3 only)
+3. `python render.py EP 0 N --w 900 --h 1600 --spp 2 --threads 2` – can be started twice; workers share frames
+4. `python post4.py EP` – titles, subtitles, grade, 1080×1920 encode
+
+All sounds, including the animals, are synthesised; no recordings, stock footage or paid services are used.

@@ -70,9 +70,9 @@ def leafball(name,n,R,size,m,seed,cols):
     d=r.normal(size=(n,3));d/=np.linalg.norm(d,axis=1,keepdims=True);p=d*R*r.uniform(.80,1.06,(n,1))*np.array((1,1,.82))
     for i in range(n):
         nn=d[i]+r.normal(0,.45,3);nn/=np.linalg.norm(nn);t=np.cross(nn,(0,0,1.));t/=np.linalg.norm(t);b=np.cross(nn,t);an=r.uniform(-.9,.9);u=t*math.cos(an)+b*math.sin(an);w=np.cross(nn,u);L=size*r.uniform(.7,1.25);k=len(V)
-        V+=[p[i]-u*L,p[i]-w*L*.48-nn*.10*L,p[i]+u*L*1.1-nn*.22*L,p[i]+w*L*.48-nn*.10*L,p[i]+nn*.05*L];F+=[(k,k+1,k+4),(k+1,k+2,k+4),(k+2,k+3,k+4),(k+3,k,k+4)]
-        q=r.random();c=(np.array(lin(cols[0]))*(1-q)+np.array(lin(cols[1]))*q)*(.72+.38*(d[i,2]*.5+.5));C+=[c]*5
-    return mesh_obj(name,np.array(V),F,m,None,np.array(C),smooth=False)
+        V+=[p[i]-u*L,p[i]-u*L*.45-w*L*.44-nn*.08*L,p[i]+u*L*.35-w*L*.46-nn*.12*L,p[i]+u*L*1.12-nn*.24*L,p[i]+u*L*.35+w*L*.46-nn*.12*L,p[i]-u*L*.45+w*L*.44-nn*.08*L,p[i]+nn*.06*L];F+=[(k+j,k+(j+1)%6,k+6) for j in range(6)]
+        q=r.random();c=(np.array(lin(cols[0]))*(1-q)+np.array(lin(cols[1]))*q)*(.72+.38*(d[i,2]*.5+.5));C+=[c*.92]*6+[c*1.12]
+    return mesh_obj(name,np.array(V),F,m,None,np.array(C),smooth=True)
 def leaf_material(name):
     m=mat(name,rough=.55,attr=True,spec=.25);N,L=nl(m);b=N['Principled BSDF'];t=N.new('ShaderNodeBsdfTranslucent');a=N.new('ShaderNodeAttribute');a.attribute_name='Col';ms=N.new('ShaderNodeMixShader');ms.inputs[0].default_value=.30
     L.new(a.outputs['Color'],t.inputs['Color']);L.new(b.outputs[0],ms.inputs[1]);L.new(t.outputs[0],ms.inputs[2]);L.new(ms.outputs[0],N['Material Output'].inputs['Surface']);return m
@@ -104,22 +104,25 @@ def flap(b,t,loc,yaw,sc=1.,f=5.):
     e,w=b;e.location=loc;e.rotation_euler=(.5,0,yaw);e.scale=(sc,)*3;a=.25+.95*abs(math.sin(t*f*math.pi*.5+sc*7));w[0].rotation_euler=(0,a,0);w[1].rotation_euler=(0,-a,0)
 
 class Garden:
-    def __init__(s,tree=(-.95,1.15),density=1.0):
+    def __init__(s,tree=(-.95,1.15),density=1.0,fence=True,bed=True,bushes=True,skip=None,sun=(.45,.85,-.85)):
+        skip=skip or (lambda x,y:False)
         sc=bpy.context.scene;W=sc.world;W.use_nodes=True;N=W.node_tree.nodes;L=W.node_tree.links;bg=N['Background']
         co=N.new('ShaderNodeTexCoord');sp=N.new('ShaderNodeSeparateXYZ');L.new(co.outputs['Generated'],sp.inputs[0]);cr=N.new('ShaderNodeValToRGB');E=cr.color_ramp.elements
         E[0].position=0;E[0].color=(*lin('#dff1f7'),1);E[1].position=.65;E[1].color=(*lin('#5fb0ea'),1);x=E.new(.16);x.color=(*lin('#b9e2f6'),1);L.new(sp.outputs['Z'],cr.inputs[0])
         nz=N.new('ShaderNodeTexNoise');mp=N.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(1.6,1.6,4.2);L.new(co.outputs['Generated'],mp.inputs[0]);L.new(mp.outputs[0],nz.inputs['Vector']);nz.inputs['Scale'].default_value=2.2;nz.inputs['Detail'].default_value=5
         r=N.new('ShaderNodeMapRange');r.interpolation_type='SMOOTHSTEP';r.inputs['From Min'].default_value=.52;r.inputs['From Max'].default_value=.68;L.new(nz.outputs['Fac'],r.inputs['Value']);mx=N.new('ShaderNodeMix');mx.data_type='RGBA';L.new(r.outputs[0],mx.inputs[0]);L.new(cr.outputs[0],mx.inputs[6]);mx.inputs[7].default_value=(1,1,1,1);L.new(mx.outputs[2],bg.inputs[0]);bg.inputs[1].default_value=1.25
-        s.sun=light('SUN',(0,0,5),5.2,(1,.92,.78),.12,tgt=None);s.sun.rotation_euler=Vector((.45,.85,-.85)).to_track_quat('-Z','Y').to_euler()
+        s.sun=light('SUN',(0,0,5),5.2,(1,.92,.78),.12,tgt=None);s.sun.rotation_euler=Vector(sun).to_track_quat('-Z','Y').to_euler()
         # ground
         X,Y=np.meshgrid(np.linspace(-16,16,110),np.linspace(-6,26,110),indexing='ij');V=np.stack([X.ravel(),Y.ravel(),ground_h(X,Y).ravel()-.002],-1);n=110
         F=[(i*n+j,(i+1)*n+j,(i+1)*n+j+1,i*n+j+1) for i in range(n-1) for j in range(n-1)];mesh_obj('ground',V,F,mat('gnd','#5f9e35',rough=1,noise=(1.2,.25)))
         lm=leaf_material('leafm');gm=leaf_material('grassm')
         P=[grass_patch('gp%d'%i,.62,int(2300*density),.060,gm,i) for i in range(4)];Q=[grass_patch('gq%d'%i,1.3,int(2600*density),.085,gm,9+i) for i in range(2)]
         for a in np.arange(-2.4,2.41,.6):
-            for b in np.arange(-1.8,2.5,.6): dup(P[rng.integers(4)],(a,b,ground_h(np.array(a),np.array(b))-.003),rng.integers(4)*np.pi/2)
+            for b in np.arange(-1.8,2.5,.6):
+                if not skip(a,b): dup(P[rng.integers(4)],(a,b,ground_h(np.array(a),np.array(b))-.003),rng.integers(4)*np.pi/2)
         for a in np.arange(-6.5,6.6,1.25):
-            for b in np.arange(3.0,9.5,1.25): dup(Q[rng.integers(2)],(a,b,float(ground_h(np.array(a),np.array(b)))-.005),rng.integers(4)*np.pi/2)
+            for b in np.arange(3.0,9.5,1.25):
+                if not skip(a,b): dup(Q[rng.integers(2)],(a,b,float(ground_h(np.array(a),np.array(b)))-.005),rng.integers(4)*np.pi/2)
         for o in P+Q: o.hide_render=True
         # flowers
         st=mat('stem','#4f9a3a',rough=.7);yc=mat('yc','#f7c53b',rough=.8,bump=('noise',300,.6))
@@ -129,21 +132,25 @@ class Garden:
         def put(x,y,k=None,sc_=1.,rz=None):
             o=dup(s.F[k or ks[rng.integers(5)]],(x,y,float(ground_h(np.array(x),np.array(y)))-.005),rng.uniform(-.5,.5) if rz is None else rz,sc_*rng.uniform(.85,1.2));s.sway.append((o,rng.uniform(0,6.28)));return o
         s.put=put
-        for i in range(105):      # bed in front of the fence
+        for i in range(105 if bed else 0):      # bed in front of the fence
             put(rng.uniform(-3.,3.),rng.uniform(1.80,2.30),sc_=1.25)
-        for i in range(60): put(rng.uniform(-6,6),rng.uniform(3.2,6),sc_=1.3)
+        for i in range(60):
+            x_,y_=rng.uniform(-6,6),rng.uniform(3.2,6)
+            if not skip(x_,y_): put(x_,y_,sc_=1.3)
         for i in range(16):
-            sx=rng.choice((-1,1));put(sx*rng.uniform(.95,2.0),rng.uniform(-.2,1.5),rng.choice(['daisy','daisy','lav','cosmos']),.8)
+            sx=rng.choice((-1,1));x_,y_=sx*rng.uniform(.95,2.0),rng.uniform(-.2,1.5);k_=rng.choice(['daisy','daisy','lav','cosmos'])
+            if not skip(x_,y_): put(x_,y_,k_,.8)
         # fence
         wd=mat('fence','#fbf3e6',rough=.7,bump=('wood',14,.35),noise=(6,.05));pf=lambda p:np.maximum(box(p,(0,0,.25),(.045,.013,.32),.008),(p[...,2]+np.abs(p[...,0])*.9)-.545)
         pk=sdf_obj('picket',pf,(-.06,-.03,-.09),(.06,.03,.6),.012,wd);pk.hide_render=True
-        for i in range(-24,25): dup(pk,(i*.145,2.45+.0*i,.0),0,1,ry=rng.uniform(-.015,.015))
-        for z in(.17,.40): sdf_obj('rail',lambda p:box(p,(0,0,0),(3.6,.012,.030),.006),(-3.65,-.03,-.05),(3.65,.03,.05),.02,wd,loc=(0,2.475,z)) if False else tube_obj('rail',np.linspace((-3.6,2.475,z),(3.6,2.475,z),8),.026,wd,None,8,flat=.5)
+        for i in range(-24,25) if fence else (): dup(pk,(i*.145,2.45+.0*i,.0),0,1,ry=rng.uniform(-.015,.015))
+        for z in(.17,.40) if fence else (): sdf_obj('rail',lambda p:box(p,(0,0,0),(3.6,.012,.030),.006),(-3.65,-.03,-.05),(3.65,.03,.05),.02,wd,loc=(0,2.475,z)) if False else tube_obj('rail',np.linspace((-3.6,2.475,z),(3.6,2.475,z),8),.026,wd,None,8,flat=.5)
         # tree
-        s.tree(tree,lm)
+        s.can=[]
+        if tree: s.tree(tree,lm)
         # bushes + distant trees
-        LB=leafball('lb2',420,.42,.050,lm,5,('#3f8f33','#8fca4a'));LB.hide_render=True;core=mat('core','#2f6f28',rough=1)
-        for (x,y,z,q) in((1.55,2.75,.18,1.0),(2.05,2.7,.25,1.2),(1.1,2.85,.10,.8),(-2.0,2.8,.15,1.1),(-1.45,2.9,.1,.85),(2.7,2.6,.2,1.2),(-2.8,2.7,.25,1.3)):
+        s.lm=lm;s.core=mat('core','#2f6f28',rough=1);LB=leafball('lb2',420,.42,.050,lm,5,('#3f8f33','#8fca4a'));LB.hide_render=True;core=s.core;s.LB=LB
+        for (x,y,z,q) in((1.55,2.75,.18,1.0),(2.05,2.7,.25,1.2),(1.1,2.85,.10,.8),(-2.0,2.8,.15,1.1),(-1.45,2.9,.1,.85),(2.7,2.6,.2,1.2),(-2.8,2.7,.25,1.3)) if bushes else ():
             dup(LB,(x,y,z),rng.uniform(0,6),q);uv_sphere('c',.33*q,core,None,(x,y,z),16,10)
         LD=leafball('ld',900,1.0,.085,lm,6,('#4c9c3c','#9bd158'));LD.hide_render=True;tb=mat('tb','#7a5638',rough=.9)
         for i in range(15):

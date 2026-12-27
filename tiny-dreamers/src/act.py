@@ -26,7 +26,7 @@ class Dir:
         nm=k.name;w=nm.lower();j,wi,ro=s.lips(w,t) if talk else(0,0,0);ph=hash_(nm)
         y,p=s.rel(loc,yaw,.8,look);y=np.clip(yaw+y,-.88,.88)-yaw;p=np.clip(p,-.6,.6)
         hy=y*hold+.025*math.sin(t*1.3+ph);hp=-p*hold+.020*math.sin(t*1.7+ph)+nod-.05*j;hr=tilt+.022*math.sin(t*1.1+ph*2)+.03*ro
-        gaze=(float(np.clip(y-y*hold,-.27,.27)),p-p*hold);br=.012*0;bre=math.sin(t*2.2+ph)
+        k_=int((t+ph)/.83);d_=.022*sway;gaze=(float(np.clip(y-y*hold+d_*math.sin(k_*12.9898),-.27,.27)),p-p*hold+.6*d_*math.sin(k_*78.233));br=.012*0;bre=math.sin(t*2.2+ph)
         f=dict(smile=smile,jaw=min(j,1),wide=wi,rnd=ro,blink=blinkf(nm,t),gaze=gaze,brow=.15+.35*j);
         if laugh: f.update(smile=1,squint=.8*laugh,blink=max(f['blink'],min(1.15*laugh,1)),jaw=max(j,.45*laugh*(.75+.25*math.sin(t*26))),brow=.6);hp+=-.12*laugh+.05*laugh*math.sin(t*26)
         side=kw.pop('side',0)+.10*sway*math.sin(t*.9+ph);z=kw.pop('z',0)
@@ -34,8 +34,8 @@ class Dir:
             if q in('jaw','brow') : f[q]=max(f[q],kw.pop(q))
         lean=kw.pop('lean',0)+.012*math.sin(t*1.5+ph);k.pose(loc=(loc[0],loc[1],(loc[2] if len(loc)>2 else 0)+z),yaw=yaw,head=(hy,hp,hr),side=side,lean=lean,breath=bre,**{**f,**kw})
     def pet(s,q,t,loc,yaw,look,hold=.7,wag=.5,wagf=9,smile=.5,nod=0,tilt=0,scale=1,**kw):
-        nm=q.name;j,wi,ro=s.lips(nm.lower(),t);ph=hash_(nm);eye=(.55 if nm=='Pogo' else .6)*scale;y,p=s.rel(loc,yaw,eye,look);y=np.clip(yaw+y,-.80,.80)-yaw;p=np.clip(p,-.6,.6)
-        a=dict(head=(y*hold+.03*math.sin(t*1.2+ph),-p*hold+.02*math.sin(t*1.9+ph)+nod-.16*j,tilt+.03*math.sin(t*1.0+ph)),gaze=(float(np.clip(y*(1-hold),-.24,.24)),p*(1-hold)),blink=blinkf(nm,t),jaw=min(j*1.1,1),smile=smile,tail=wag*math.sin(t*wagf),ears=.05*math.sin(t*2+ph),tongue=.3)
+        nm=q.name;j,wi,ro=s.lips('duck' if nm[:4]=='Duck' else nm.lower(),t) if nm!='Duckling' else (0,0,0);ph=hash_(nm);eye=(.55 if nm=='Pogo' else .34/scale if nm[:4]=='Duck' else .6)*scale+kw.get('z',0)*(nm=='Pogo');y,p=s.rel(loc,yaw,eye,look);y=np.clip(yaw+y,-.80,.80)-yaw;p=np.clip(p,-.6,.6)
+        a=dict(head=(y*hold+.03*math.sin(t*1.2+ph),-p*hold+.02*math.sin(t*1.9+ph)+nod-.16*j,tilt+.03*math.sin(t*1.0+ph)),gaze=(float(np.clip(y*(1-hold),-.24,.24)),p*(1-hold)),blink=blinkf(nm if nm in BL else 'Cow',t+ph*(nm not in BL)),jaw=min(j*1.1,1),smile=smile,tail=wag*math.sin(t*wagf),ears=.05*math.sin(t*2+ph),tongue=.3)
         a['jaw']=max(a['jaw'],kw.pop('jaw',0));a['ears']+=kw.pop('ears',0);a['squash']=kw.pop('squash',0)+.008*math.sin(t*2.6+ph)
         q.pose(loc=(loc[0],loc[1],0),yaw=yaw,scale=scale,**{**a,**kw})
     def star(s,nm,o,R,loc,spin,sc,glow,t):
@@ -56,6 +56,17 @@ def walk(ph,step=.16,lift=.05):
         else: q=(u-.55)/.45;y=step/2-step*sm(q);z=lift*math.sin(math.pi*q);p=.5*math.sin(math.pi*q)*(1-q)*2-.25*math.sin(math.pi*q)*q
         o.append((sx*.045,y,z,p))
     return o
+def rt(loc,yaw,p):
+    """world point -> root space of a character"""
+    d=np.asarray(p,float)-np.array((loc[0],loc[1],loc[2] if len(loc)>2 else 0));c,s_=math.cos(yaw),math.sin(yaw);return np.array((c*d[0]+s_*d[1],-s_*d[0]+c*d[1],d[2]))
+def stride(ph,w=1,step=.17):
+    """full-body walk: feet, counter-swinging arms, bob, hip sway, twist (w fades to a standing pose)"""
+    F=walk(ph,step,.055);st=[(-.052,0,0,0),(.052,0,0,0)];a=2*math.pi*ph
+    return dict(feet=[tuple(mixv(s_,f,w)) for s_,f in zip(st,F)],hands=[mixv(rest(-1),(-.150,-.03-.095*math.sin(a+.3),.425+.02*abs(math.sin(a))),w),mixv(rest(1),(.150,-.03+.095*math.sin(a+.3),.425+.02*abs(math.sin(a))),w)],z=.016*w*abs(math.cos(a)),side=.35*w*math.sin(a),twist=.13*w*math.sin(a+.3),swing=(.35*w*math.sin(a),.25*w*math.sin(2*a)),lean=.05*w)
+def clap(t,f=3.4,z=.595,y=-.155):
+    c=abs(math.sin(math.pi*f*t))**.8;return dict(hands=[np.array((-.012-.062*c,y,z)),np.array((.012+.062*c,y,z))],hk=('open','open'),palm=((1,.15,0),(-1,.15,0)),pole=[(-.9,.3,-.7),(.9,.3,-.7)])
+def waddle(ph,w=1): a=2*math.pi*ph;return dict(legs=(.55*w*math.sin(a),-.55*w*math.sin(a)),roll=.16*w*math.cos(a),z=.014*w*abs(math.sin(a)))
+KNEEL=dict(crouch=.165,lean=.16,feet=[(-.050,-.075,0,0),(.055,.085,0,.45)])
 def swing_arms(ph,a=.09): return [(-.150,-.02-a*math.sin(2*math.pi*ph+.3),.42),(.150,-.02+a*math.sin(2*math.pi*ph+.3),.42)]
 def trot(ph,a=.5): s_=math.sin(2*math.pi*ph);return dict(legs=(a*s_,-a*s_,-a*s_,a*s_),z=.018*abs(math.cos(2*math.pi*ph)),roll=.04*s_)
 def toward(loc,yaw,sx,tgt,r=.20,sh=(.078,.004,.605)):
