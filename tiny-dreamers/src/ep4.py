@@ -36,7 +36,7 @@ class Ep(Dir):
             pts=[np.array(H[k][0]) for k in('grapes','apple','orange','pear')];j=min(max(int((t-14.75)/.62),0),3);k1=max(j-1,0);a=sm(((t-14.75)-.62*j)/.22) if t>14.75 else 1;tg=mixv(pts[k1],pts[j],a) if t>14.75 else pts[0]
             pt=sm((t-14.4)/.3)*(1-sm((t-17.35)/.3));s.kid(mi,t,ml,-.42,mixv(mixv(B,V,ask),tg,.85*pt),smile=.45+.4*ask,brow=.7+.3*ask,wideeye=.4*(1-ask),tilt=.09*ask*(1-pt),lean=.03+.10*pt,hands=[mixv((-.17,-.13,.50),toward(ml,-.42,-1,tg,.205),pt),mixv(rest(1),(.17,-.10,.70),bump_(t,13.3,14.6))],hk=('point' if pt>.4 else 'relax','open' if 13.5<t<14.4 else 'relax'),palm=((0,-.2,-1),(-.1,1,0) if 13.5<t<14.4 else None))
             gg=max(bump_(t,14.3,17.6),0)**.4 if 14.3<t<17.6 else 0;sk=.010*math.sin(t*27)*gg
-            pogo(mixv((-.9 if t<11 else .9,-1.8,1.55),(0,-3,.9),gg),[(-.045+sk*.5,.365,.800,gg) if gg>.02 else None,None],wag=.5+.4*gg,wagf=15,ears=-.05+.25*gg,brow=1.1,wideeye=.25*(1-gg),squint=.75*gg,smile=1,tilt=.10*math.sin(t*1.7)*(1-gg),nod=.06*gg,squash=sk*.8,headz=sk*.5)
+            pogo(mixv((-.9 if t<11 else .9,-1.8,1.55),(0,-3,.9),gg),[(-.045+sk*.5,.365,.800,gg) if gg>.02 else None,None],wag=.5+.4*gg,wagf=15,ears=-.05+.25*gg,brow=1.1,wideeye=.25+.10*gg,squint=0,smile=1,tilt=.10*math.sin(t*1.7)*(1-gg),nod=.06*gg,squash=sk*.8,headz=sk*.5)
             u=sm((t-8.9)/1.6);aim(cam,mixv((0,-3.1,1.16),(0,-4.15,1.24),u),mixv((0,.10,.62),(0,.10,.72),u),mix(20.5,27.2,u),fstop=5,focus=(0,.1,.62))
         else:                                      # 5 the answer, 6 happy ending
             a=sm((t-18.35)/.65);b=sm((t-22.05)/.55);up=np.array((.232,.31,.815));wg=.02*math.sin(t*9)*(1-b)

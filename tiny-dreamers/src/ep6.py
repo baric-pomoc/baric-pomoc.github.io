@@ -48,7 +48,7 @@ class Ep(Dir):
             w=max(h1,h2);src=rp if t<9.38 else yp;pw=[(*q,w) for q in hld(src)] if w>.01 else [None,None];shk=sm((t-11.4)/.12)
             if t>11.4: pw=[(-.27,-.20,.36,sm((t-11.5)/.2)*(1-sm((t-12.75)/.2))),(-.02,-.30,.36,sm((t-11.5)/.2)*(1-sm((t-12.75)/.2)))]
             top=src+np.array((0,0,.05)) if t<10.6 else np.array((T[0]+.1*a,T[1],.42));L=mixv(top,mixv((.05,-.55,.10),(.5,-3.5,.9),sm((t-11.95)/.25)),shk);pr=bump_(t,10.5,11.0)
-            s.pg(t,pl,yw-.35*shk,L,pw,by=-.03*w,pitch=.12*w,wag=.35+.4*pr,wagf=12,ears=.2+.9*pop(t,11.38,.35)*(1-.6*sm((t-12.4)/.4)),wideeye=.35+.9*shk,squint=.45*w*(1-shk),brow=.7+.7*shk,smile=.9-.7*shk,jaw=.50*shk*(1-sm((t-11.85)/.1)),tongue=.55*w,tilt=.10*math.sin(t*2.6)*w,z=.05*bump_(t,11.42,11.66),nod=0)
+            s.pg(t,pl,yw-.35*shk,L,pw,by=-.03*w,pitch=.12*w,wag=.35+.4*pr,wagf=12,ears=.2+.9*pop(t,11.38,.35)*(1-.6*sm((t-12.4)/.4)),wideeye=.35+.9*shk,squint=.12*w*(1-shk),brow=.7+.7*shk,smile=.9-.7*shk,jaw=.50*shk*(1-sm((t-11.85)/.1)),tongue=.55*w,tilt=.10*math.sin(t*2.6)*w,z=.05*bump_(t,11.42,11.66),nod=0)
             su=sm((t-11.45)/.15);tk=np.array((T[0],T[1],.35));ml=(.45,.36);tl=(-.47,.40)
             hc=lambda sx:mixv(mixv(rest(sx),(sx*.045,-.135,.50),1),(sx*.105,-.135,.640),su)
             s.kid(mi,t,ml,-.42,tk,smile=.45-.35*su,brow=.6+.7*su,wideeye=.95*su,hands=[hc(-1),hc(1)],hk=('open' if su>.4 else 'relax',)*2,palm=((.9,.4,0),(-.9,.4,0)),jaw=.40*su*(1-sm((t-12.5)/.3)),z=.025*bump_(t,11.42,11.65));s.kid(th,t,tl,.42,tk,smile=.55-.4*su,brow=.6+.7*su,wideeye=.9*su,jaw=.35*su*(1-sm((t-12.5)/.3)),hands=[mixv(rest(-1),(-.17,-.12,.66),su),mixv(rest(1),(.17,-.12,.66),su)],hk=('open' if su>.4 else 'relax',)*2,palm=((.2,1,0),(-.2,1,0)) if su>.4 else(None,None),z=.025*bump_(t,11.45,11.7))
@@ -82,7 +82,7 @@ class Ep(Dir):
                 pmM=((1,.1,0),(-1,.1,0)) if gm>.5 else ((.2,1,0),(-.2,1,0)) if cel>.4 else (None,None);pmT=((1,.1,0),(-1,.1,0)) if gt>.5 else ((.2,1,0),(-.2,1,0)) if cel>.4 else (None,None)
                 s.kid(mi,t,ml,my+.2*cel,mixv(LK,V,.6*cel),smile=1,brow=.6+.3*cel,hands=hm,hk=hk if gm>.4 or cel>.4 else('relax','relax'),palm=pmM,z=.055*J,pole=pole,**KM);s.kid(th,t,tl,ty-.2*cel,mixv(LK,V,.7*cel),smile=1,brow=.6+.3*cel,hands=ht,hk=hk if gt>.4 or cel>.4 else('relax','relax'),palm=pmT,z=.055*J,pole=pole,**KM)
                 w=1-sm((t-20.05)/.2);op=np.array(P['orange'][0]);pw=[(*(op+np.array((-.080,.04,-.01))),w),(*(op+np.array((.080,.04,-.01))),w)] if cel<.5 else [(-.21,-.05,.62,cel),(.21,-.05,.62,cel)]
-                cn=bump_(t,19.2,20.1);s.pg(t,pl,0,mixv(op+np.array((0,-.12,.0)),V,cel),pw,by=-.035*w,pitch=.10*w,wag=.8,wagf=13,ears=.25+.5*cel+.4*J,squint=.45*cn,wideeye=.5*cel,brow=.9,smile=1,jaw=.10+.5*cel,tongue=.4+.4*cel,z=.06*J,squash=-.03*J,tilt=.06*cn)
+                cn=bump_(t,19.2,20.1);s.pg(t,pl,0,mixv(op+np.array((0,-.12,.0)),V,cel),pw,by=-.035*w,pitch=.10*w,wag=.8,wagf=13,ears=.25+.5*cel+.4*J,squint=.12*cn,wideeye=.5*cel,brow=.9,smile=1,jaw=.10+.5*cel,tongue=.4+.4*cel,z=.06*J,squash=-.03*J,tilt=.06*cn)
                 s.sp.burst(t,20.12,(0,.25,1.02),1.6,.95,.032,0,60);u=sm((t-18)/4);aim(cam,mixv((0,-4.35,1.04),(0,-4.15,1.02),u),(0,0,.62),29,fstop=4.4,focus=(0,-.3,.4))
             else:
                 for c in P: P[c]=(np.array(base[c])+np.array((-.29,.42,0)),(0,0,rz[c]))
