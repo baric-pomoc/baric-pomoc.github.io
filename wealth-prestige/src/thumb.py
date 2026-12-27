@@ -1,7 +1,7 @@
 """1280x720 thumbnail: rendered 3D scene + type."""
 from sets import *
 import mg,skia,cv2;from mg import *
-O=os.environ['WP_OUT'];s,cam=reset(1280,720,40);base_mats();office('dawn',7);desk((0,0,0),2.2,.8);laptop((.10,-.06,.753),math.pi,scr('flow'));monitor((.86,.14,.753),-.38,scr('bars',1.9),.62,.36);chair((0,.64,0));d=Fig('daniel');lights('night',(0,.45,1.25));area((-1.2,-1.7,1.9),(0,.5,1.35),60,.9,(1,.93,.84));sun((.35,-1,-.25),3.0,(1,.66,.36),.03);Fig.T=1
+O=os.environ['WP_OUT'];s,cam=reset(1280,720,40);base_mats();office('dawn',7);desk((0,0,0),2.2,.8);laptop((.10,-.06,.753),math.pi,scr('flow'));monitor((.86,.14,.753),-.38,scr('bars',1.9),.62,.36);chair((0,.64,0));d=Fig('daniel');lights('night',(0,.45,1.25));area((-1.2,-1.7,1.9),(0,.5,1.35),62,1.8,(1,.93,.84));sun((.35,-1,-.25),1.5,(1,.66,.36),.12);Fig.T=1
 d.pose(loc=(0,.60,0),sit=.46,lean=.10,head=(-.10,.02,.03),hands=((-.19,-.44,.80),(.17,-.44,.80)),hk=('relax','relax'),palm=((.2,.2,-1),(-.2,.2,-1)));aim(cam,(-.42,-1.62,1.34),(-.36,.45,1.22),38,(0,.45,1.38),2.4)
 s.render.filepath=O+'/th.png';bpy.ops.render.render(write_still=True);a=cv2.resize(cv2.imread(O+'/th.png'),(1920,1080),interpolation=cv2.INTER_CUBIC)
 S_=skia.Surface(W,H);c=S_.getCanvas();c.writePixels(skia.ImageInfo.Make(W,H,skia.kBGRA_8888_ColorType,skia.kOpaque_AlphaType),np.dstack([a,np.full((H,W),255,np.uint8)]).tobytes(),W*4,0,0)

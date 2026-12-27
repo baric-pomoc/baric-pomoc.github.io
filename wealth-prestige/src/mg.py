@@ -138,12 +138,15 @@ def title(c,t,D,w):
 @sc
 def valuemoney(c,t,D,w):
     bg(c,t+5,1.2);cam(c,t,D,1,1.06);TR(c,'VALUE',560,500,150,GOLD,'P',t,.05);arrow(c,850,455,1045,455,IVO,1,5,S(t,.6,.7),26);TR(c,'MONEY',1370,500,150,IVO,'P',t,w('follows')-.5);T(c,'comes first',560,580,32,GR,'r',E(t,.7));T(c,'follows',1370,580,32,GR,'r',E(t,w('follows')))
+def ghost(c,x,y,w,h,k,ix,iy,s,ls,z,a):
+    if a>.003: panel(c,x,y,w,h,.75*a);icon(c,k,ix,iy,s,GR,.5*a,4);[T(c,q,ix,yy,z,GR,'s',.6*a) for q,yy in ls]
 @sc
 def solve5(c,t,D,w):
     bg(c,t+31);cam(c,t,D,1,1.03);T(c,'BUSINESSES PAY PEOPLE TO',W/2,190,30,GR,'s',E(t,0),ls=6)
     for i,(k,l1,l2,ph) in enumerate((('puz','Solve','problems','solve problems'),('clock','Save','time','save time'),('up','Increase','revenue','increase revenue'),('down','Reduce','costs','reduce costs'),('heart','Create what','people want','create something'))):
         t0=w(ph)-.15;u=E(t,t0,.7);x=W/2+(i-2)*340
-        if u<=0: R(c,x-145,280,290,420,0xFF2A2825,.7,18,1.5);continue
+        ghost(c,x-145,280,290,420,k,x,430,1.55,[(l1,585),(l2,630)],34,E(t,.1+.12*i)*(1-u))
+        if u<=0: continue
         nx=[w(p) for p in('save time','increase revenue','reduce costs','create something')]+[99];on=t<nx[i];panel(c,x-145,280+(1-u)*60,290,420,u,18,on);glow(c,x,430,150,.35*u*on);icon(c,k,x,430+(1-u)*60,1.55,GOLD,u,4,S(t,t0+.1,.8));T(c,l1,x,585,34,IVO,'s',u);T(c,l2,x,630,34,IVO,'s',u)
 @sc
 def harder(c,t,D,w):
@@ -212,7 +215,7 @@ def automate(c,t,D,w):
 def freelance(c,t,D,w):
     bg(c,t+70);cam(c,t,D,1,1.03);L_=(('search','Research','research topics',['Sources','Questions','Notes']),('list','Organize','organize ideas',['Outline','Order','Gaps']),('pen','Draft','prepare drafts',['Version 1','Edits','Version 2']),('up','Improve','improve their',['Review','Template','Repeat']))
     for i,(k,l,ph,it) in enumerate(L_):
-        x=175+i*400;t0=w(ph)-.1;u=E(t,t0,.7);R(c,x,250,370,500,0xFF2A2825,.6,18,1.5)
+        x=175+i*400;t0=w(ph)-.1;u=E(t,t0,.7);ghost(c,x,250,370,500,k,x+185,350,1.15,[(l,475)],38,E(t,.1+.15*i)*(1-u))
         if u<=0: continue
         nx=[w(q[2]) for q in L_]+[99];panel(c,x,250+(1-u)*50,370,500,u,18,t<nx[i+1]);icon(c,k,x+185,350,1.15,GOLD,u,4,S(t,t0,.8));T(c,l,x+185,475,38,IVO,'s',u);[(R(c,x+34,510+j*70,302,54,0xFF2B2A27,E(t,t0+.35+.22*j),8),T(c,s,x+58,545+j*70,25,GR,'r',E(t,t0+.35+.22*j),'l'),check(c,x+305,537+j*70,.6,S(t,t0+.8+.3*j,.4))) for j,s in enumerate(it)]
         if i<3: arrow(c,x+374,500,x+396,500,GOLD,1,3,S(t,t0+.7,.4),9)
@@ -355,9 +358,10 @@ def onething(c,t,D,w):
     bg(c,t+156);cam(c,t,D,1,1.05);u=S(t,.7,.9);[medal(c,W/2+(i-2)*(320),430-20*(i==2)*u,92*(1+.45*u*(i==2)-.12*u*(i!=2)),k,1-.55*u*(i!=2),1 if i==2 else 1-u) for i,(k,l) in enumerate(SK)];T(c,'Not everything at once.',W/2,760,52,IVO,'p',E(t,.4))
 @sc
 def lpbi(c,t,D,w):
-    bg(c,t+159,1.4);cam(c,t,D,1,1.05);Q=['LEARN','PRACTICE','BUILD','IMPROVE'];xs=[290,735,1180,1610]
-    for i,l in enumerate(Q): TR(c,l,xs[i],500,74,IVO if i<3 else GOLD,'P',t,.15+.5*i);arrow(c,xs[i]+(130,195,125)[i],474,xs[i+1]-(195,125,170)[i],474,GOLD,1,4,S(t,.5+.5*i,.4)) if i<3 else None
-    q=skia.Path();q.moveTo(1610,560);q.cubicTo(1610,720,290,720,290,570);trim(c,q,S(t,2.2,1.4),P(GOLD,.55,3))
+    bg(c,t+159,1.4);cam(c,t,D,1,1.05);Q=['LEARN','PRACTICE','BUILD','IMPROVE'];z=62;ws=[tw(q,'P',z) for q in Q];g=(1640-sum(ws))/3;xs=[];x=140
+    for v in ws: xs.append(x+v/2);x+=v+g
+    for i,l in enumerate(Q): TR(c,l,xs[i],500,z,IVO if i<3 else GOLD,'P',t,.15+.5*i);arrow(c,xs[i]+ws[i]/2+26,479,xs[i+1]-ws[i+1]/2-26,479,GOLD,1,4,S(t,.5+.5*i,.4)) if i<3 else None
+    q=skia.Path();q.moveTo(xs[3],560);q.cubicTo(xs[3],720,xs[0],720,xs[0],570);trim(c,q,S(t,2.2,1.4),P(GOLD,.55,3))
 @sc
 def logo(c,t,D,w):
     c.clear(0xFF0A0A0B);glow(c,W/2,430,900,.22*S(t,0,2));k=1-S(t,D-1.6,1.4);cam(c,t,D,1,1.04);emblem(c,W/2,330,1.25,S(t,.1,1.6));TR(c,'WEALTH & PRESTIGE',W/2,660,112,IVO,'P',t,.5,d=1.1);LN(c,W/2,715,W/2-330,715,GOLD,.9,2.5,S(t,1.0,1.1));LN(c,W/2,715,W/2+330,715,GOLD,.9,2.5,S(t,1.0,1.1));T(c,'BUSINESS  ·  MONEY  ·  GROWTH',W/2,775,28,GR,'m',E(t,1.5,1),ls=6);c.resetMatrix();p=P(0xFF000000,1-k);c.drawPaint(p)

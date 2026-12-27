@@ -30,7 +30,7 @@ TITLE={'v_scroll':('VALUE CREATES OPPORTUNITY',None,'value'),'s1_shake':('UNDERS
 def overlay(c,n,t,D):
     if n not in TITLE: return
     a,b,_=TITLE[n];k=E(t,.35)*(1-S(t,D-.45,.4));p=skia.Paint();y0=560 if not b else 60
-    if n=='f_sky': glow(c,W/2,260,900,.0);TR(c,a,W/2,250,96,IVO,'P',t,.35);TR(c,b,W/2,370,96,0xFFFFDF9A,'P',t,.7)
+    if n=='f_sky': p.setShader(skia.GradientShader.MakeLinear([skia.Point(0,0),skia.Point(0,760)],[al(0xF0080605,k),al(0xC8080605,k),0],[0,.5,1]));c.drawPaint(p);TR(c,a,W/2,250,96,IVO,'P',t,.35);TR(c,b,W/2,370,96,0xFFFFDF9A,'P',t,.7)
     else: p.setShader(skia.GradientShader.MakeLinear([skia.Point(0,600),skia.Point(0,1080)],[0,al(0xE0000000,k)]));c.drawPaint(p);TR(c,a,W/2,870,76,GL,'P',t,.3);LN(c,W/2-140,896,W/2+140,896,GOLD,.8*k,2.5,S(t,.7,.7))
 DIS=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM);yy,xx=np.mgrid[0:H,0:W].astype(np.float32)
 class Shot:
@@ -49,7 +49,14 @@ class Shot:
         B=s.key(a+s.st)
         if a not in s.f: g=[cv2.cvtColor(q,cv2.COLOR_BGR2GRAY) for q in(A,B)];s.f={a:[cv2.resize(cv2.GaussianBlur(DIS.calc(*z,None),(0,0),1.5),(W,H))*np.float32(W/A.shape[1]) for z in(g,g[::-1])]+[up(A),up(B)]}
         fw,bw,A,B=s.f[a];x=cv2.remap(A,xx-fw[...,0]*u,yy-fw[...,1]*u,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);y=cv2.remap(B,xx-bw[...,0]*(1-u),yy-bw[...,1]*(1-u),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);return s.post(cv2.addWeighted(x,1-u,y,u,0))
-    def post(s,a): b=cv2.GaussianBlur(a,(0,0),1.6);a=cv2.addWeighted(a,1.45,b,-.45,0);h=cv2.resize(np.maximum(cv2.resize(a,(480,270),interpolation=cv2.INTER_AREA).astype(np.float32)-150,0),(480,270));h=cv2.resize(cv2.GaussianBlur(h,(0,0),9),(W,H));return np.clip(a.astype(np.float32)*VIG+h*.55,0,255).astype(np.uint8)
+    def post(s,a): a=lift(a,s.n);b=cv2.GaussianBlur(a,(0,0),1.6);a=cv2.addWeighted(a,1.45,b,-.45,0);h=cv2.resize(np.maximum(cv2.resize(a,(480,270),interpolation=cv2.INTER_AREA).astype(np.float32)-150,0),(480,270));h=cv2.resize(cv2.GaussianBlur(h,(0,0),9),(W,H));return np.clip(a.astype(np.float32)*VIG+h*.55,0,255).astype(np.uint8)
+LIFT={'f_street':(.47,.31,.62),'c_walk':(.52,.28,.8),'s4_write':(.48,.38,.76)};_l={}
+def lift(a,n):
+    """soft fill light on the face"""
+    if n in('f_sky','f_sunrise'): m=np.clip((a[...,:1].astype(np.float32)-212)/25,0,1);return (a*(1-m*np.array([.34,.20,.02],np.float32))).astype(np.uint8) # warm sun
+    if n not in LIFT: return a
+    if n not in _l: x,y,g=LIFT[n];_l[n]=(np.exp(-(((xx/W-x)/.10)**2+((yy/H-y)/.20)**2))[...,None],np.array([255*(i/255)**g for i in range(256)],np.uint8))
+    m,q=_l[n];return (a*(1-m)+cv2.LUT(a,q)*m).astype(np.uint8)
 VIG=(1.06-.30*np.clip(np.hypot((xx-W/2)/(W/2),(yy-H/2)/(H/2))-.45,0,1)**1.5)[...,None]
 SURF=skia.Surface(W,H);_s={};GRN=[np.random.default_rng(i).normal(0,1.3,(H//2,W//2)).astype(np.float32) for i in range(6)];GRN=[cv2.resize(g,(W,H))[...,None] for g in GRN]
 def pic(i,f):
