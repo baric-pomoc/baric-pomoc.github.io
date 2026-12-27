@@ -71,5 +71,8 @@ def w_sky():
     sunball((-120, 2400, 290), 70); sunball((-120, 2410, 290), 420, .55, (1, .55, .2), 3); sun((rad(80), 0, rad(178)), 9, (1, .60, .32), .03); camera([(0, (-70, -330, 235), (-25, 330, 170), None), (48, (-40, -250, 225), (-30, 330, 170), None)], 30, None, 'linear'); quality(exposure=.25)
 def w_free():
     """Calm at the window; the camera pulls back through the living room."""
-    pent(); base_person('Business_Female_02', 'f_idle_breathe_01', (.0, 2.05, 0), pi, 8); area((-1.2, .2, 2.7), (0, 2.0, 1.2), .8, 26, (1, .74, .48)); recam([(0, (-.42, .35, 1.50), (-.05, 3.0, 1.62), (0, 2.05, 1.4)), (112, (-.80, -3.0, 1.50), (.02, 2.0, 1.42), (0, 2.05, 1.3))], 28, 3.6, 'linear', exposure=.6)
+    pent()
+    for o in list(D.objects):
+        if o.type == 'MESH' and abs(o.location.y-.3) < 1e-3 and o.location.z > 1.9: o.hide_render = True      # no pendant lamps: they would sit behind the title
+    base_person('Business_Female_02', 'f_idle_breathe_01', (.0, 2.05, 0), pi, 8); area((-1.2, .2, 2.7), (0, 2.0, 1.2), .8, 26, (1, .74, .48)); recam([(0, (-.42, .35, 1.50), (-.05, 3.0, 1.62), (0, 2.05, 1.4)), (112, (-.80, -3.0, 1.50), (.02, 2.0, 1.42), (0, 2.05, 1.3))], 28, 3.6, 'linear', exposure=.6)
 SHOTS3 = {k: v for k, v in globals().items() if k.startswith('w_')}

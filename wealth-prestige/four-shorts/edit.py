@@ -97,7 +97,7 @@ def titles(x, t):
     if V == 2 and t > 13.05: draw(x, layer('WEALTH', 'cinzel', 150, True, 14), W/2, 800, ss(13.15, 13.85, t), .95+.05*out((t-13.15)/1.8)); draw(x, layer('& PRESTIGE', 'cinzel', 124, True, 8), W/2, 952, ss(13.3, 14.0, t), .95+.05*out((t-13.3)/1.7)); rule(x, 1054, 760, out((t-13.6)/.9)); draw(x, layer('BUILD YOUR LEGACY.', 'inter', 50, False, 9), W/2, 1122, ss(13.8, 14.4, t))
     if V == 3: clock(x, t)
     if V == 3 and t > 13.2: rule(x, 1548, 420, out((t-13.2)/.9), .8); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 46, True, 4), W/2, 1594, ss(13.2, 13.9, t))
-    if V == 5 and t > 16.75: rule(x, 1548, 660, out((t-16.75)/.6)); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 76, True, 5), W/2, 1618, ss(16.75, 17.15, t), .95+.05*out((t-16.75)/1.1))
+    if V == 5 and t > 16.75: shade(x, 1500, 1740, .55*ss(16.75, 17.2, t)); rule(x, 1548, 660, out((t-16.75)/.6)); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 76, True, 5), W/2, 1618, ss(16.75, 17.15, t), .95+.05*out((t-16.75)/1.1))
     if V == 4 and t > 13.4: rule(x, 1548, 620, out((t-13.4)/.9)); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 68, True, 5), W/2, 1612, ss(13.4, 14.2, t))
     c = next((c for c in SUBS if c['a'] <= t < c['b']), None)
     if c:

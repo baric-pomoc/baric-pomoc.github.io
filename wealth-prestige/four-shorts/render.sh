@@ -6,5 +6,5 @@ L2="m_laptop:0-61:2 m_work:0-93:2 m_goals:0-92:3 m_read:0-32:3 m_high:0-32:3 m_s
 L3="r_watch:0-92:3 r_close:0-51:1 r_away:0-42:3 r_window:0-32:2 r_budget:0-32:3 r_phone:0-62:3 r_app:0-22:1 r_down:0-22:1 r_calm:0-54:4 r_desk:0-62:4"
 L4="d_night:0-93:4 d_goals:0-32:3 d_check:0-32:3 d_open:0-32:1 d_run:0-32:1 d_read:0-32:3 d_work:0-32:3 d_cal:0-41:2 d_board:0-52:3 d_window:0-93:4"
 L5="w_car:0-49:2 w_free:0-109:4 w_office:0-53:3 w_keep:0-47:3 w_sky:0-47:4"
-L5t="w_pay:0-10,10-48:3 w_key:0-47:2,19,21 w_balance:0-3:2,3-32,34,38,42 w_bill:0-46:3 w_split:0-13,15-23:3,24-54,55-64:2,66-94:4"
+L5t="w_pay:0-10,10-48:3 w_key:0-47:2,19,21 w_balance:0-3:2,3-32,34,38,42 w_bill:0-46:3 w_split:0-13,15-23:3,24-67,70-94:4"
 for v in "$@"; do k=L$v; printf '%s\n' ${!k}; done | sed 's/:/ /; s/,/ /g' | xargs -P2 -L1 bash -c 'THR=2 '"$PY"' scenes.py $0 '"$O"' '"$C"' '"$P"' $* > '"$O"'/$0.log 2>&1 || echo FAILED $0'; echo RENDERED "$@"
