@@ -288,7 +288,7 @@ def randomv(c,t,D,w):
     TR(c,'More than posting.',W/2,520,96,IVO,'P',t,t1)
 @sc
 def process(c,t,D,w):
-    bg(c,t+107);cam(c,t,D,1,1.03);Q=(('user','Audience',0),('search','Topic',.35),('pen','Story',.7),('play','Visuals',w('creating attractive')),('talk','Message',w('communicating a message')));LN(c,300,430,1620,430,DG,1,4);LN(c,300,430,300+1320*S(t,0,D*.85),430,GOLD,1,5)
+    bg(c,t+107);cam(c,t,D,1,1.03);Q=(('user','Audience',0),('search','Topic',.14),('pen','Story',.28),('play','Visuals',max(.42,w('creating attractive'))),('talk','Message',w('communicating a message')));LN(c,300,430,1620,430,DG,1,4);LN(c,300,430,300+1320*S(t,0,D*.85),430,GOLD,1,5)
     for i,(k,l,t0) in enumerate(Q): x=300+i*330;u=E(t,t0,.7);medal(c,x,430,92,k,1,u);T(c,l,x,600,38,IVO,'s',.35+.65*u)
     T(c,'One clear message, built step by step',W/2,780,44,IVO,'p',E(t,w('communicating a message')))
 @sc
@@ -364,7 +364,7 @@ def lpbi(c,t,D,w):
     q=skia.Path();q.moveTo(xs[3],560);q.cubicTo(xs[3],720,xs[0],720,xs[0],570);trim(c,q,S(t,2.2,1.4),P(GOLD,.55,3))
 @sc
 def logo(c,t,D,w):
-    c.clear(0xFF0A0A0B);glow(c,W/2,430,900,.22*S(t,0,2));k=1-S(t,D-1.6,1.4);cam(c,t,D,1,1.04);emblem(c,W/2,330,1.25,S(t,.1,1.6));TR(c,'WEALTH & PRESTIGE',W/2,660,112,IVO,'P',t,.5,d=1.1);LN(c,W/2,715,W/2-330,715,GOLD,.9,2.5,S(t,1.0,1.1));LN(c,W/2,715,W/2+330,715,GOLD,.9,2.5,S(t,1.0,1.1));T(c,'BUSINESS  ·  MONEY  ·  GROWTH',W/2,775,28,GR,'m',E(t,1.5,1),ls=6);c.resetMatrix();p=P(0xFF000000,1-k);c.drawPaint(p)
+    c.clear(0xFF0A0A0B);glow(c,W/2,430,900,.12+.16*S(t,0,1.6));k=1-S(t,D-1.0,1.0);cam(c,t,D,1,1.04);emblem(c,W/2,330,1.25,S(t,-.35,1.5));TR(c,'WEALTH & PRESTIGE',W/2,660,112,IVO,'P',t,.3,d=1.1);LN(c,W/2,715,W/2-330,715,GOLD,.9,2.5,S(t,1.0,1.1));LN(c,W/2,715,W/2+330,715,GOLD,.9,2.5,S(t,1.0,1.1));T(c,'BUSINESS  ·  MONEY  ·  GROWTH',W/2,775,28,GR,'m',E(t,1.5,1),ls=6);c.resetMatrix();p=P(0xFF000000,1-k);c.drawPaint(p)
 def emblem(c,x,y,s=1,u=1):
     c.save();c.translate(x,y);c.scale(s,s);q=skia.Path();q.addCircle(0,0,104);trim(c,q,u,P(GOLD,1,3.5));q=skia.Path();q.addCircle(0,0,94);trim(c,q,u,P(GOLD,.5,1.4));g=P(GOLD,1,7);trim(c,path([(-56,-26),(-34,38),(-6,-26),(22,38),(56,-52)]),u,g);trim(c,path([(34,-50),(57,-54),(62,-31)]),clamp(u*3-2),P(GOLD,1,7));c.restore()
 def frame(name,t,D,w,surf=None):
