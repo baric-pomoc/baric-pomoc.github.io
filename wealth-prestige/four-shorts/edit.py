@@ -1,21 +1,23 @@
-"""Edit, grade, titles, subtitles and logo of the four Shorts; pipes the finished frames to ffmpeg. usage: edit.py <1-5> <frames dir> <audio dir> <font dir> <out.mp4> [still t1 t2 ...]"""
+"""Edit, grade, titles, subtitles and logo of the four Shorts; pipes the finished frames to ffmpeg. usage: edit.py <1-6> <frames dir> <audio dir> <font dir> <out.mp4> [still t1 t2 ...]"""
 import sys, os, re, json, glob, math, subprocess, numpy as np, cv2; from PIL import Image, ImageDraw, ImageFont
-V = int(sys.argv[1]); FR, AU, FT, OUT = sys.argv[2:6]; ST = sys.argv[7:] if len(sys.argv) > 6 else None; W, H, FPS = 1080, 1920, 30; N = 540 if V == 5 else 450; cv2.setNumThreads(2)
+V = int(sys.argv[1]); FR, AU, FT, OUT = sys.argv[2:6]; ST = sys.argv[7:] if len(sys.argv) > 6 else None; W, H, FPS = 1080, 1920, 30; N = 540 if V > 4 else 450; cv2.setNumThreads(2)
 # first frame of each shot; a third value is a dissolve length in frames
 CUTS = {1: [(0, 'l_watch'), (60, 'l_coast', 5), (150, 'l_pent', 7), (240, 'l_lobby', 7), (330, 'l_aerial', 6), (390, 'l_desk', 7)],
         2: [(0, 'm_laptop'), (60, 'm_goals', 6), (150, 'm_read', 6), (180, 'm_high'), (210, 'm_screen'), (240, 'm_work', 6), (330, 'm_aerial', 6), (390, 'black', 9)],
         3: [(0, 'r_watch'), (90, 'r_close', 5), (138, 'r_away', 6), (180, 'r_window', 5), (210, 'r_budget'), (240, 'r_phone', 5), (300, 'r_app'), (320, 'r_down'), (340, 'r_calm', 4), (390, 'r_desk', 7)],
         4: [(0, 'd_night'), (90, 'd_goals', 5), (120, 'd_check'), (150, 'd_open'), (180, 'd_run', 5), (210, 'd_read'), (240, 'd_work'), (270, 'd_cal', 5), (312, 'd_board', 6), (360, 'd_window', 8)],
-        5: [(0, 'w_car'), (48, 'w_pay'), (90, 'w_key', 5), (132, 'w_bill', 4), (172, 'w_balance', 4), (210, 'w_office', 6), (258, 'w_keep', 5), (300, 'w_split', 6), (390, 'w_sky', 7), (432, 'w_free', 8)]}[V]
+        5: [(0, 'w_car'), (48, 'w_pay'), (90, 'w_key', 5), (132, 'w_bill', 4), (172, 'w_balance', 4), (210, 'w_office', 6), (258, 'w_keep', 5), (300, 'w_split', 6), (390, 'w_sky', 7), (432, 'w_free', 8)],
+        6: [(0, 'b_raise'), (90, 'b_buy'), (150, 'b_shop', 5), (180, 'b_home', 6), (240, 'b_bars', 6), (360, 'b_plan', 6), (402, 'b_write', 5), (440, 'b_ring', 6), (486, 'b_sun', 7)]}[V]
 # (start, end, [(text, gold, delay)]) — sizes fit the frame automatically
 TITLES = {1: [(0, 2, [('DREAM BIG.', 1, -1)]), (2, 5, [('THINK BEYOND', 0, .12), ('LIMITS.', 1, .32)]), (5, 8, [('CREATE YOUR', 0, .12), ('OWN PATH.', 1, .32)]), (8, 11, [('STAY', 0, .12), ('FOCUSED.', 1, .32)]), (11, 13, [('BUILD YOUR', 0, .10), ('FUTURE.', 1, .28)])],
           2: [(0, 2, [("SUCCESS ISN'T", 0, -1), ('AN ACCIDENT.', 1, -1)]), (2, 5, [('IT STARTS WITH', 0, .12), ('DISCIPLINE.', 1, .34)]), (5, 8, [('LEARN SOMETHING', 0, .12), ('EVERY DAY.', 1, .34)]), (8, 11, [('STAY', 0, .12), ('CONSISTENT.', 1, .32)]), (11, 13, [('THINK', 0, .10), ('LONG TERM.', 1, .28)])],
           3: [(0, 3, [('THINK BEFORE', 0, -1), ('YOU SPEND.', 1, -1)]), (3, 6, [('THE', 0, .12), ('24-HOUR RULE', 1, .3)]), (6, 10, [('NEED IT', 0, .15), ('OR WANT IT?', 1, .4)]), (10, 13, [('MAKE CONSCIOUS', 0, .12), ('DECISIONS.', 1, .34)]), (13, 15, [('CONTROL', 0, .10), ('YOUR MONEY.', 1, .28)])],
           4: [(0, 3, [('MOTIVATION', 0, -1), ('IS UNRELIABLE.', 1, -1)]), (3, 6, [('BUILD YOUR', 0, .10), ('ROUTINE.', 1, .3)]), (6, 9, [('SHOW UP.', 0, .10), ('EVERY DAY.', 1, .45)]), (9, 12, [('SMALL ACTIONS.', 0, .10), ('BIGGER PROGRESS.', 1, .7)]), (12, 15, [('CONSISTENCY', 0, .12), ('BUILDS SUCCESS.', 1, .38)])],
-          5: [(0, 3, [('LOOKING RICH', 0, -1), ('≠ BEING WEALTHY', 1, -1)]), (3, 7, [('THE COST OF', 0, .10), ('LOOKING RICH', 1, .3)]), (7, 13, [('REAL WEALTH =', 0, .10), ('WHAT YOU KEEP', 1, .4)]), (13, 18, [('BUILD WEALTH.', 1, .15), ('NOT JUST AN IMAGE.', 0, 1.2)])]}[V]
+          5: [(0, 3, [('LOOKING RICH', 0, -1), ('≠ BEING WEALTHY', 1, -1)]), (3, 7, [('THE COST OF', 0, .10), ('LOOKING RICH', 1, .3)]), (7, 13, [('REAL WEALTH =', 0, .10), ('WHAT YOU KEEP', 1, .4)]), (13, 18, [('BUILD WEALTH.', 1, .15), ('NOT JUST AN IMAGE.', 0, 1.2)])],
+          6: [(0, 3, [('MORE MONEY', 0, -1), ('≠ MORE WEALTH', 1, -1)]), (3, 8, [('MORE INCOME.', 0, .10), ('MORE SPENDING.', 1, 1.75)]), (8, 12, [('WHERE DOES', 0, .10), ('YOUR MONEY GO?', 1, .35)]), (12, 18, [('BUILD WEALTH.', 1, .15), ('NOT JUST EXPENSES.', 0, 1.0)])]}[V]
 clamp = lambda x, a=0, b=1: max(a, min(b, x)); ss = lambda a, b, x: (lambda k: k*k*(3-2*k))(clamp((x-a)/(b-a))); out = lambda x: 1-(1-clamp(x))**3
 # ---- footage: rendered frames plus motion-compensated in-betweens
-have = {c[1]: sorted(int(re.search(r'_(\d{4})\.png$', p)[1]) for p in glob.glob(f'{FR}/{c[1]}_????.png')) for c in CUTS}; raw, flows = {}, {}
+have = {c[1]: sorted(int(re.search(r'_(\d{4})\.png$', p)[1]) for p in glob.glob(f'{FR}/{c[1]}_????.png')) for c in CUTS+([(0, "b_bills")] if V == 6 else [])}; raw, flows = {}, {}
 def src(n, f):
     if (n, f) not in raw:
         while len(raw) > 7: raw.pop(next(iter(raw)))
@@ -44,7 +46,7 @@ def footage(n, f):
     A, B = src(n, a), src(n, b); F, G, eA, eB = flow(n, a, b); h, w = A.shape[:2]; Ft, ea = splat(F, eA, k); Gt, eb = splat(G, eB, 1-k); up = lambda q: cv2.resize(cv2.medianBlur(q, 3), (w, h), interpolation=cv2.INTER_LINEAR); Ft = np.dstack([up(Ft[..., 0]), up(Ft[..., 1])])/Z; Gt = np.dstack([up(Gt[..., 0]), up(Gt[..., 1])])/Z; gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
     wa = cv2.remap(A, gx-Ft[..., 0]*k, gy-Ft[..., 1]*k, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT); wb = cv2.remap(B, gx-Gt[..., 0]*(1-k), gy-Gt[..., 1]*(1-k), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT); p, q = (1-k)*np.exp(-np.minimum(up(ea), 12)), k*np.exp(-np.minimum(up(eb), 12)); q = cv2.GaussianBlur(q/(p+q+1e-9), (0, 0), 1)[..., None]; return wa*(1-q)+wb*q
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); VIG = (1-.42*np.clip((((xx-W/2)/(W*.75))**2+((yy-H*.5)/(H*.66))**2)-.35, 0, 1))[..., None]; rg = np.random.default_rng(1); GR = [cv2.GaussianBlur(rg.normal(0, 1, (H, W)).astype(np.float32), (0, 0), .7)[..., None]*2.6 for _ in range(6)]
-SOFT = {'m_goals', 'm_high', 'm_read', 'm_screen', 'm_work', 'd_goals', 'd_check', 'd_read', 'd_work', 'd_board', 'd_cal', 'r_budget', 'r_desk', 'm_laptop', 'd_open', 'w_office', 'w_keep'}; WARM = {'l_pent', 'r_close', 'r_away', 'r_phone', 'r_app', 'r_down', 'r_calm', 'd_run', 'd_window', 'm_aerial', 'w_free', 'w_office'}; LOWER = {'m_read': .15, 'm_work': .075, 'd_read': .20, 'd_work': .06, 'w_bill': .06, 'w_balance': .05}; GAIN = {'m_work': 1.12, 'm_laptop': 1.12, 'd_read': 1.05, 'd_work': 1.05, 'm_screen': 1.08}
+SOFT = {'m_goals', 'm_high', 'm_read', 'm_screen', 'm_work', 'd_goals', 'd_check', 'd_read', 'd_work', 'd_board', 'd_cal', 'r_budget', 'r_desk', 'm_laptop', 'd_open', 'w_office', 'w_keep', 'b_plan', 'b_write', 'b_bills'}; WARM = {'l_pent', 'r_close', 'r_away', 'r_phone', 'r_app', 'r_down', 'r_calm', 'd_run', 'd_window', 'm_aerial', 'w_free', 'w_office', 'b_raise', 'b_home'}; LOWER = {'m_read': .15, 'm_work': .075, 'd_read': .20, 'd_work': .06, 'w_bill': .06, 'w_balance': .05}; GAIN = {'m_work': 1.12, 'm_laptop': 1.12, 'd_read': 1.05, 'd_work': 1.05, 'm_screen': 1.08}
 def grade(im, n):
     """Upscale, crisp edges, soft highlight bloom, one warm black-and-gold look for all four films."""
     if n in LOWER: h = im.shape[0]; p = int(h*LOWER[n]); q = int(h*.03); im = np.vstack([cv2.resize(im[:q], (im.shape[1], p+q), interpolation=cv2.INTER_CUBIC), im[q:h-p]])      # headroom for the title
@@ -86,7 +88,7 @@ def clock(x, t):
     for i in range(24): an = 2*math.pi*i/24; r0 = R*S-(34 if i % 6 == 0 else 20); d.line((c+r0*math.sin(an), c-r0*math.cos(an), c+(R*S-10)*math.sin(an), c-(R*S-10)*math.cos(an)), 235 if i/24 <= k else 110, 6)
     an = 2*math.pi*k; d.ellipse((c+R*S*math.sin(an)-15, c-R*S*math.cos(an)-15, c+R*S*math.sin(an)+15, c-R*S*math.cos(an)+15), 255); g = cv2.resize(np.asarray(m, np.float32)/255, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); h = g.shape[0]; disc = np.clip(1.12-np.hypot(xx-cx, yy-cy)/(R*1.05), 0, 1)**.5; x *= 1-(disc*.62*a)[..., None]; y0, x0 = cy-h//2, cx-h//2; Rg = x[y0:y0+h, x0:x0+h]; Rg += (np.array([138, 203, 233])-Rg)*(g*a)[..., None]
     draw(x, layer('24', 'dm', 210, True), cx, cy-14, out(q/.3)*(1-ss(5.86, 6.02, t)), 1.28-.28*out(q/.55)); draw(x, layer('HOURS', 'interb', 36, False, 10), cx, cy+104, out((q-.25)/.3)*a)
-SUBS = json.load(open(f'{AU}/subs{V}.json'))['subs']; SY = {4: 1300, 5: 1480}.get(V, 1420)
+SUBS = json.load(open(f'{AU}/subs{V}.json'))['subs']; SY = {4: 1300, 5: 1480, 6: 1500}.get(V, 1420)
 def titles(x, t):
     for t0, t1, L in TITLES:
         if t0 <= t < t1:
@@ -97,10 +99,11 @@ def titles(x, t):
     if V == 2 and t > 13.05: draw(x, layer('WEALTH', 'cinzel', 150, True, 14), W/2, 800, ss(13.15, 13.85, t), .95+.05*out((t-13.15)/1.8)); draw(x, layer('& PRESTIGE', 'cinzel', 124, True, 8), W/2, 952, ss(13.3, 14.0, t), .95+.05*out((t-13.3)/1.7)); rule(x, 1054, 760, out((t-13.6)/.9)); draw(x, layer('BUILD YOUR LEGACY.', 'inter', 50, False, 9), W/2, 1122, ss(13.8, 14.4, t))
     if V == 3: clock(x, t)
     if V == 3 and t > 13.2: rule(x, 1548, 420, out((t-13.2)/.9), .8); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 46, True, 4), W/2, 1594, ss(13.2, 13.9, t))
-    if V == 5 and t > 16.75: shade(x, 1500, 1740, .55*ss(16.75, 17.2, t)); rule(x, 1548, 660, out((t-16.75)/.6)); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 76, True, 5), W/2, 1618, ss(16.75, 17.15, t), .95+.05*out((t-16.75)/1.1))
+    if V in (5, 6) and t > 16.75: shade(x, 1500, 1740, .55*ss(16.75, 17.2, t)); rule(x, 1548, 660, out((t-16.75)/.6)); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 76, True, 5), W/2, 1618, ss(16.75, 17.15, t), .95+.05*out((t-16.75)/1.1))
     if V == 4 and t > 13.4: rule(x, 1548, 620, out((t-13.4)/.9)); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 68, True, 5), W/2, 1612, ss(13.4, 14.2, t))
     c = next((c for c in SUBS if c['a'] <= t < c['b']), None)
     if c:
+        SY = 1040 if V == 6 and 55 <= round(t*FPS) < 90 else globals()['SY']      # in the split screen the words sit on the dividing line
         F = f_('interb', 62); P = []; g = False
         for ln in c['s']:
             r = []
@@ -114,8 +117,20 @@ def shot(i, j, t):
     c = CUTS[j]; n = c[1]
     if n == 'black': return black(t)
     ln = (CUTS[j+1][0] if j+1 < len(CUTS) else N)-c[0]; tail = CUTS[j+1][2] if j+1 < len(CUTS) and len(CUTS[j+1]) > 2 else 0; last = have[n][-1]; k = min(1, last/(ln+tail-1)); return grade(footage(n, (i-c[0])*k), n)      # stretch slightly so a dissolve never freezes
+def tag(x, cx, cy, big, small, col, al, z=1.0):
+    """Small dark plate with a figure and a caption."""
+    if al <= .01: return
+    B, S = layer(big, 'interb', 104, False), layer(small, 'interb', 44, False, 3); w = int(max(f_('interb', 104).getlength(big), sum(f_('interb', 44).getlength(c)+3 for c in small))/2+48); y0, y1, x0, x1 = int(cy-112), int(cy+106), int(cx-w), int(cx+w); m = Image.new('L', (x1-x0, y1-y0)); ImageDraw.Draw(m).rounded_rectangle((0, 0, x1-x0-1, y1-y0-1), 26, 255); m = np.asarray(m, np.float32)[..., None]/255; R = x[y0:y1, x0:x1]; R += (np.array([14, 12, 12.])-R)*(m*.80*al); R[:5] += (np.array(col[::-1], np.float32)-R[:5])*(m[:5]*al); draw(x, S, cx, cy-58, al, z); A, C, sh = B; draw(x, (A, np.ones_like(C)*np.array(col[::-1], np.float32), sh), cx, cy+30, al, z)
+GREEN, REDC, GOLDC = (112, 220, 150), (255, 96, 74), (236, 192, 120)
+def extras(x, i, t):
+    """Video 6: the split screen of the hook, and what each purchase adds per month."""
+    if 50 <= i < 90:
+        k = out((i-50)/9); y = int(H-(H-1010)*k); b = grade(footage('b_bills', min(44, i-46)), 'b_bills'); src0 = 465; h = H-y; x[y:H] = b[src0:src0+h]; x[y:H][:40] *= np.linspace(.55, 1, 40)[:, None, None]; x[max(0, y-4):y+4] = np.array([120, 190, 232.]); tag(x, 748, 800, '+ $1,500', 'HIGHER INCOME', GREEN, ss(54, 60, i)); tag(x, 300, 1250, '+ $1,480', 'RISING EXPENSES', REDC, ss(76, 82, i))
+    for a, b, v, n in ((104, 150, '+ $640', 'NEW CAR'), (158, 180, '+ $260', 'SHOPPING'), (192, 240, '+ $580', 'NEW APARTMENT')):
+        if a <= i < b: q = out((i-a)/7); tag(x, 540, 1270, v, n, GOLDC, q*(1-ss(b-4, b, i)), 1.12-.12*q)
 def frame(i):
     t = i/FPS; j = max(q for q in range(len(CUTS)) if CUTS[q][0] <= i); x = shot(i, j, t).copy(); d = CUTS[j][2] if len(CUTS[j]) > 2 else 0
+    if V == 6: extras(x, i, t)
     if j and i-CUTS[j][0] < d: k = ss(-1, d, i-CUTS[j][0]); x = x*k+shot(i, j-1, t)*(1-k)
     x *= VIG; titles(x, t); x += GR[i % 6]*(1-.5*(x/255)); return np.clip(x, 0, 255).astype(np.uint8)
 if ST:
