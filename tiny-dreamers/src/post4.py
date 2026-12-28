@@ -54,7 +54,7 @@ def overlay4(ep,im,t,f):
         text(im,"BANANA!",540,320,190,t,19.1,21.9,YE);text(im,"YOU",540,235,150,t,22.95,99);text(im,"FOUND IT!",540,400,164,t,23.1,99,YE)
     if ep==5:
         text(im,"LET'S COUNT!",540,330,150,t,.35,2.96);text(im,"5!",540,300,430,t,13.45,15.94,(255,206,40))
-        for n,x,y,a,b,big in json.load(open(f"{DIR}/f{f-f%post.STEP if 'draft' in DIR else f:04d}.json")).get('tag',[]): text(im,n,x*W,y*H-(26 if big==1 else 0),{0:178,1:236,2:150}[big],t,a-(1.2 if big==2 else .05),b,TAG[int(n)-1],wob=.35)
+        for n,x,y,a,b,big in json.load(open(f"{DIR}/f{f-f%post.STEP if 'draft' in DIR else f:04d}.json")).get('tag',[]): text(im,n,x*W,(y*H if big==1 else max(y*H,1208))-(26 if big==1 else 0),{0:146,1:236,2:146}[big],t,a-(1.2 if big==2 else .05),b,TAG[int(n)-1],wob=.35)
         text(im,"AWESOME",540,235,158,t,20.3,99);text(im,"COUNTING!",540,400,158,t,20.5,99,YE)
     if ep==6:
         text(im,"TEAMWORK!",540,300,170,t,20.12,21.96);text(im,"SHARING",540,235,158,t,22.95,99);text(im,"IS FUN!",540,400,170,t,23.25,99,YE)
