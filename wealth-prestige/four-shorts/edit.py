@@ -101,9 +101,9 @@ def titles(x, t):
     if V == 3 and t > 13.2: rule(x, 1548, 420, out((t-13.2)/.9), .8); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 46, True, 4), W/2, 1594, ss(13.2, 13.9, t))
     if V in (5, 6) and t > 16.75: shade(x, 1500, 1740, .55*ss(16.75, 17.2, t)); rule(x, 1548, 660, out((t-16.75)/.6)); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 76, True, 5), W/2, 1618, ss(16.75, 17.15, t), .95+.05*out((t-16.75)/1.1))
     if V == 4 and t > 13.4: rule(x, 1548, 620, out((t-13.4)/.9)); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 68, True, 5), W/2, 1612, ss(13.4, 14.2, t))
-    c = next((c for c in SUBS if c['a'] <= t < c['b']), None)
+    c = next((c for c in SUBS if c['a'] <= t < (min(c['b'], 3) if V == 6 and c['a'] < 2.9 else c['b'])), None)
     if c:
-        SY = 1040 if V == 6 and 55 <= round(t*FPS) < 90 else globals()['SY']      # in the split screen the words sit on the dividing line
+        SY = 975+65*ss(50, 57, round(t*FPS)) if V == 6 and round(t*FPS) < 90 else globals()['SY']      # in the split screen the words sit on the dividing line
         F = f_('interb', 62); P = []; g = False
         for ln in c['s']:
             r = []
@@ -116,7 +116,8 @@ def titles(x, t):
 def shot(i, j, t):
     c = CUTS[j]; n = c[1]
     if n == 'black': return black(t)
-    ln = (CUTS[j+1][0] if j+1 < len(CUTS) else N)-c[0]; tail = CUTS[j+1][2] if j+1 < len(CUTS) and len(CUTS[j+1]) > 2 else 0; last = have[n][-1]; k = min(1, last/(ln+tail-1)); return grade(footage(n, (i-c[0])*k), n)      # stretch slightly so a dissolve never freezes
+    if n == 'b_raise' and i > 50: i = 50+(i-50)*.4      # hold his smile while the split screen opens
+    ln = (CUTS[j+1][0] if j+1 < len(CUTS) else N)-c[0]; tail = CUTS[j+1][2] if j+1 < len(CUTS) and len(CUTS[j+1]) > 2 else 0; last = have[n][-1]; k = min(1, last/(ln+tail-1)); x = grade(footage(n, (i-c[0])*k), n); x = x*(.12+.88*np.clip((yy[..., None]-490)/80, 0, 1)) if n in ('b_bars', 'b_ring') else x; return x      # clean black behind the title; stretch slightly so a dissolve never freezes
 def tag(x, cx, cy, big, small, col, al, z=1.0):
     """Small dark plate with a figure and a caption."""
     if al <= .01: return
@@ -125,7 +126,8 @@ GREEN, REDC, GOLDC = (112, 220, 150), (255, 96, 74), (236, 192, 120)
 def extras(x, i, t):
     """Video 6: the split screen of the hook, and what each purchase adds per month."""
     if 50 <= i < 90:
-        k = out((i-50)/9); y = int(H-(H-1010)*k); b = grade(footage('b_bills', min(44, i-46)), 'b_bills'); src0 = 465; h = H-y; x[y:H] = b[src0:src0+h]; x[y:H][:40] *= np.linspace(.55, 1, 40)[:, None, None]; x[max(0, y-4):y+4] = np.array([120, 190, 232.]); tag(x, 748, 800, '+ $1,500', 'HIGHER INCOME', GREEN, ss(54, 60, i)); tag(x, 300, 1250, '+ $1,480', 'RISING EXPENSES', REDC, ss(76, 82, i))
+        z = 1+.17*ss(50, 88, i); x[:] = cv2.warpAffine(x, np.float32([[z, 0, W*(1-z)], [0, z, 580*(1-z)]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)      # push in, making room for the figure
+        k = out((i-50)/9); y = int(H-(H-1010)*k); b = grade(footage('b_bills', min(44, i-46)), 'b_bills'); src0 = 465; h = H-y; x[y:H] = b[src0:src0+h]; x[y:H][:40] *= np.linspace(.55, 1, 40)[:min(40, h), None, None]; x[max(0, y-4):y+4] = np.array([120, 190, 232.]); tag(x, 806, 800, '+ $1,500', 'HIGHER INCOME', GREEN, ss(54, 60, i)); tag(x, 300, 1250, '+ $1,480', 'RISING EXPENSES', REDC, ss(76, 82, i))
     for a, b, v, n in ((104, 150, '+ $640', 'NEW CAR'), (158, 180, '+ $260', 'SHOPPING'), (192, 240, '+ $580', 'NEW APARTMENT')):
         if a <= i < b: q = out((i-a)/7); tag(x, 540, 1270, v, n, GOLDC, q*(1-ss(b-4, b, i)), 1.12-.12*q)
 def frame(i):
