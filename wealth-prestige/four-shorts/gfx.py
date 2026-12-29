@@ -155,9 +155,10 @@ AD = [('GET RICH IN 7 DAYS', (206, 62, 48)), ('SECRET METHOD', (150, 90, 190)), 
 def ad(i, big=False): n, c = AD[i]; return card(f'ad{i}{big}', 820 if big else 500, 300 if big else 190, (lambda p: (p.rr(0, 0, 820, 74, 40, c), p.rr(0, 38, 820, 74, 0, c), p.t(410, 178, n, 74, OFF, a='mm', fit=730), p.t(410, 256, 'Tap now', 40, GY, 'inter', 'mm'), p.ln((756, 24, 782, 50), OFF, 6), p.ln((782, 24, 756, 50), OFF, 6))) if big else (lambda p: (p.rr(0, 0, 500, 52, 34, c), p.rr(0, 30, 500, 52, 0, c), p.t(250, 122, n, 46, OFF, a='mm', fit=440), p.ln((452, 18, 470, 36), OFF, 5), p.ln((470, 18, 452, 36), OFF, 5))), 40 if big else 34, (40, 38, 42), c, 220)
 def over10(g, x, i):
     if 94 <= i < 158:
-        for j, (cx, cy, rz) in enumerate(((250, 660, -7), (840, 790, 6), (240, 1010, 5), (850, 1130, -6), (300, 1330, -4), (790, 1430, 5), (545, 560, 3))):
+        for j, (cx, cy, rz) in enumerate(((250, 660, -7), (840, 790, 6), (240, 1010, 5), (850, 1130, -6), (300, 1285, -4), (790, 1320, 5), (560, 925, 3))):
             t = 96+j*7; q = spring((i-t)/11)
             if i >= t: put(x, ad(j), cx+7*math.sin(i*.21+j), cy+6*math.cos(i*.17+j*2), (.4+.6*q)*1.0, clamp((i-t+1)/3), rz, 0, 0, .8)
+    if i >= 450: k = ss(478, 508, i); y = np.arange(H, dtype=np.float32); x *= (1-.72*k*np.clip((y-1180)/330, 0, 1))[:, None, None]      # calm, dark ground for the logo over the city lights
     return x
 def g_close(f):
     x = bg(f+50); T = [7, 15, 22, 28, 34]; k = spring((f-6)/22)
