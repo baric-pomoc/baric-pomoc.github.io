@@ -34,7 +34,7 @@ TITLES = {7: [(0, 3, [('HIGH INCOME', 0, -1), ('≠ WEALTH', 1, -1)]), (3, 7, [(
           9: [(0, 3, [('IMPULSE', 0, -1), ('BUYING?', 1, -1)]), (3, 8.15, [('INSTANT', 0, .10), ('GRATIFICATION', 1, .4)]), (8.25, 12, [('THE EXCITEMENT', 0, .10), ('FADES.', 1, .9)]), (12, 18, [('THINK BEFORE', 0, .15), ('YOU BUY.', 1, .9)])],
           10: [(0, 3, [('WANT TO', 0, -1), ('EARN MORE?', 1, -1)]), (3, 7, [('STOP CHASING', 0, .10), ('SHORTCUTS.', 1, .5)]), (7, 12, [('LEARN. PRACTICE.', 0, .10), ('IMPROVE.', 1, 2.2)]), (12, 18, [('CREATE', 0, .15), ('REAL VALUE.', 1, .5)])],
           11: [(0, 3, [("WHAT YOU SEE ISN'T", 0, -1), ('THE WHOLE STORY.', 1, -1)]), (3, 7.9, [("YOU DON'T KNOW", 0, .10), ('THE FULL STORY.', 1, .4)]), (7.95, 12, [('FOCUS ON YOUR', 0, .10), ('OWN JOURNEY.', 1, .5)]), (12, 18, [('BUILD YOUR', 0, .15), ('OWN WEALTH.', 1, .5)])]}
-SY = {v: 1560 for v in range(7, 12)}; SUBY = {}; OVER = {8: lambda g, x, i: g.over8(g, x, i), 9: lambda g, x, i: g.over9(g, x, i), 10: lambda g, x, i: g.over10(g, x, i)}
+SY = {v: 1560 for v in range(7, 12)}; SUBY = {v: [(448, 540, 1425)] for v in range(7, 12)}; OVER = {8: lambda g, x, i: g.over8(g, x, i), 9: lambda g, x, i: g.over9(g, x, i), 10: lambda g, x, i: g.over10(g, x, i)}
 SOFT = {'i_desk', 'i_look'}; WARM = {'i_face', 'i_phone', 'i_pull'}
 try: from five_sfx import SFX
 except ImportError: SFX = {}
