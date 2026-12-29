@@ -1,6 +1,6 @@
-"""Score, sound design and (videos 3, 4) narration for the Shorts (1-4: 15 s, 5 and 6: 18 s). usage: audio.py <work dir> <out dir> <1-6>
+"""Score, sound design and (videos 3, 4) narration for the Shorts (1-4: 15 s, 5-11: 18 s). usage: audio.py <work dir> <out dir> <1-11>
 Everything is synthesised here, so there is nothing to license. Each chord lasts one storyboard section, so the harmony turns on the picture cuts."""
-import sys, os, json, numpy as np, soundfile as sf
+import sys, os, json, numpy as np, soundfile as sf, five
 from scipy.signal import resample, resample_poly, fftconvolve, butter, sosfilt
 W, O, V = sys.argv[1], sys.argv[2], int(sys.argv[3]); HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000; D = 18 if V > 4 else 15; N = D*SR; R = np.random.default_rng(40+V); os.makedirs(O, exist_ok=True)
 src = open(HERE+'/../audio.py').read(); G = dict(np=np, butter=butter, sosfilt=sosfilt, SR=SR, R=R); a = src.index('tt = lambda'); b = src.index("for l in TL['lines']:"); c = src.index('def piano'); d = src.index('# A minor'); exec(src[a:b]+src[c:d], G); tt, mf, filt, piano, strings, sub, tick, whoosh, riser, chime = (G[k] for k in 'tt mf filt piano strings sub tick whoosh riser chime'.split())
@@ -25,7 +25,7 @@ VO = {3: [('Before buying something expensive, give yourself 24 hours.', .88, [(
       6: [("A raise doesn't automatically make you wealthier.", .97, [(.06, [["A *raise* doesn't", '*automatically*'], ['make you', '*wealthier*.']])]),
           ('If your spending rises', .86, [(3.05, [['If your *spending*', '*rises*']])]), ('every time your income does,', .86, [(5.00, [['every time', 'your *income* does,']])]),
           ('your savings may never grow.', .84, [(8.05, [['your *savings*'], ['may *never grow*.']])]),
-          ('Decide where the extra money goes', .88, [(12.05, [['*Decide* where', 'the *extra money* goes']])]), ('before you upgrade your lifestyle.', .86, [(14.45, [['before you *upgrade*', '*your lifestyle*.']])])]}.get(V, [])
+          ('Decide where the extra money goes', .88, [(12.05, [['*Decide* where', 'the *extra money* goes']])]), ('before you upgrade your lifestyle.', .86, [(14.45, [['before you *upgrade*', '*your lifestyle*.']])])]}.get(V, []) or five.VO.get(V, [])
 subs, srt = [], []
 if VO:
     import onnxruntime as ort; from kokoro_onnx import Kokoro
@@ -54,8 +54,8 @@ SEC = {1: [(0, 2, 38, [57, 62, 65], .55, 0, 0), (2, 5, 34, [58, 62, 65], .75, .5
        3: [(0, 3, 40, [55, 59, 64], .5, 0, 0), (3, 6, 36, [55, 60, 64], .62, .5, 0), (6, 10, 43, [55, 59, 62], .72, .5, 0), (10, 13, 38, [57, 62, 66], .82, .5, .6), (13, 15, 43, [55, 59, 67], .8, 0, 0)],
        4: [(0, 3, 33, [57, 60, 64], .45, 0, 0), (3, 6, 29, [57, 60, 65], .62, .5, 0), (6, 9, 36, [55, 60, 64], .82, .25, .8), (9, 12, 31, [55, 59, 62], 1.0, .25, 1), (12, 15, 29, [57, 60, 65], 1.1, .5, 1)],
        5: [(0, 3, 38, [57, 62, 65], .6, 0, 0), (3, 7, 34, [58, 62, 65], .62, .5, 0), (7, 10, 41, [57, 60, 65], .78, .5, .6), (10, 13, 36, [55, 60, 64], .92, .25, 1), (13, 16, 34, [58, 62, 69], 1.08, .5, 1), (16, 18, 38, [57, 62, 66], .9, 0, 0)],
-       6: [(0, 3, 38, [57, 62, 65], .6, 0, 0), (3, 5, 34, [58, 62, 65], .62, .5, 0), (5, 8, 41, [57, 60, 65], .74, .5, .5), (8, 12, 36, [55, 60, 63], .74, .5, 0), (12, 14.6, 41, [57, 60, 65], .95, .25, 1), (14.6, 16.2, 34, [58, 62, 69], 1.08, .5, 1), (16.2, 18, 38, [57, 62, 66], .95, 0, 0)]}[V]
-MEL = {1: [2, 1, 2, 0], 2: [0, 2, 1, 2], 3: [2, 0, 1, 0], 4: [0, 1, 2, 1], 5: [2, 1, 0, 1], 6: [1, 2, 0, 1]}[V]
+       6: [(0, 3, 38, [57, 62, 65], .6, 0, 0), (3, 5, 34, [58, 62, 65], .62, .5, 0), (5, 8, 41, [57, 60, 65], .74, .5, .5), (8, 12, 36, [55, 60, 63], .74, .5, 0), (12, 14.6, 41, [57, 60, 65], .95, .25, 1), (14.6, 16.2, 34, [58, 62, 69], 1.08, .5, 1), (16.2, 18, 38, [57, 62, 66], .95, 0, 0)], **five.SEC}[V]
+MEL = {1: [2, 1, 2, 0], 2: [0, 2, 1, 2], 3: [2, 0, 1, 0], 4: [0, 1, 2, 1], 5: [2, 1, 0, 1], 6: [1, 2, 0, 1], **five.MEL}[V]
 for j, (t0, t1, bs, ch, e, arp, pulse) in enumerate(SEC):
     d = t1-t0; put('mus', strings([x-12 for x in ch]+ch[:2]+([ch[2]+12] if e > .95 else []), d, 560+680*e), max(0, t0-.2), .062*e); t = tt(d+.3); put('mus', (np.sin(2*np.pi*mf(bs)*t)*.9+np.sin(2*np.pi*mf(bs+12)*t)*.6)*np.minimum(1, t*8)*np.exp(-t*.4)*np.minimum(1, (d+.3-t)*5), t0, .10*e)
     step = .5 if e < .8 else .5
@@ -87,6 +87,7 @@ elif V == 2:
     click(.18, .10); x = tt(.7); put('fx', filt(noise(.7), [500, 2200], 'band')*np.sin(np.pi*x/.7)**2, .25, .02); click(1.22, .16); boom(1.95, .45, 44); room(0, 11, .012, 420); pen(2.35, 4.1, .040, .22); boom(5.02, .3); page(5.15); pen(6.1, 6.9, .03, .3); [blip(7.05+k*.1, f, .018) for k, f in enumerate((880, 1320))]; keys(8.1, 10.9, .075); keys(7.2, 7.9, .04, 4); boom(8.02, .35); boom(11.02, .45, 42); boom(13.02, .7, 38); put('fx', riser(1.9), 11.08, .06); [sw(t, .09, .3*(-1)**i) for i, t in enumerate((2, 5, 6, 7, 8, 11, 13))]; put('fx', chime(91), 13.3, .05); put('fx', chime(84), 13.9, .04)
 elif V == 3:
     boom(.02, .6, 42); room(0, 3, .016, 700); boom(3.05, .4, 46); click(4.28, .22); [put('fx', tick(), 4.6+i*.2, .14, .2*(-1)**i) for i in range(7)]; boom(4.62, .4, 40); [step(6.08+i*.45, .13, .1*(-1)**i) for i in range(3)]; pen(7.05, 7.8, .035); [blip(8.2+k*.09, f, .015) for k, f in enumerate((1200, 900))]; x = tt(.35); put('fx', filt(noise(.35), [800, 3500], 'band')*np.sin(np.pi*x/.35)**2, 10.15, .05); click(11.0, .16); boom(10.02, .3, 46); boom(13.02, .5, 40); [sw(t, .07, .3*(-1)**i) for i, t in enumerate((3, 4.6, 6, 7, 8, 10, 11.35, 13))]; put('fx', chime(91), 13.15, .035)
+elif V > 6: exec(five.SFX.get(V, ''))
 elif V == 6:
     boom(.0, .80, 38); boom(.02, .32, 58); [blip(.06+k*.09, f, .05) for k, f in enumerate((880, 1174, 1568))]; put('fx', chime(81), .30, .04); boom(1.68, .5, 42); [(boom(t, .18, 62), page(t-.08)) for t in (1.76, 2.07, 2.43)]
     boom(3.02, .55, 44); x = tt(1.5); ph = 2*np.pi*np.cumsum(44+22*np.exp(-x*2.2))/SR; put('fx', filt(sum(np.sin(ph*h+h*h)/h**.8 for h in range(1, 10)), 480)*np.minimum(1, x*10)*np.exp(-x*1.7), 3.1, .045); boom(5.02, .4, 46); [step(t, .10) for t in (5.15, 5.62)]; boom(6.02, .4, 41)

@@ -6,7 +6,7 @@ base_person = K.person
 def recast(**over):
     """Reuse an earlier set with another cast member or clip."""
     K.person = lambda name, anim=None, loc=(0, 0, 0), rz=0, offset=0, folder='static', **k: base_person(over.get('name', name), over.get('anim', anim), over.get('loc', loc), over.get('rz', rz), over.get('offset', offset), over.get('folder', folder), **{**k, **over.get('kw', {})})
-def recam(keys, lens, fstop, interp='smooth', **q): D.objects.remove(sc().camera); camera(keys, lens, fstop, interp); q and quality(**q)
+def recam(keys, lens, fstop, interp='smooth', **q): sc().camera and D.objects.remove(sc().camera); camera(keys, lens, fstop, interp); q and quality(**q)
 def uvq(o, q=((0, 0), (1, 0), (1, 1), (0, 1))):
     u = o.data.uv_layers.new(name='UVMap'); [setattr(u.data[i], 'uv', z) for i, z in enumerate(q)]; return o
 def plane(w, h, m, loc=(0, 0, 0), rot=(0, 0, 0)): return uvq(obj('pl', [(-w/2, -h/2, 0), (w/2, -h/2, 0), (w/2, h/2, 0), (-w/2, h/2, 0)], [(0, 1, 2, 3)], m, False, loc, rot))
@@ -169,7 +169,7 @@ def typing(arm, n, y=-.45, z=.795):
         for f in range(-1, n+4, 4): c = [(.35+r.uniform(-.1, .12), .45, .3) for _ in range(4)]; reach(arm, s, (x+r.uniform(-.006, .006), y+.075+r.uniform(-.004, .004), z+r.uniform(-.002, .004)), (-x*1.2, -1, -.12), (0, 0, -1), (x*8, .4, -.6), c, (.2, .15, .1), frame=f)
 SHOTS = dict(l_watch=l_watch, l_coast=coast, l_pent=pent, l_lobby=lobby, l_aerial=aerial, l_desk=l_desk, m_laptop=m_laptop, m_goals=m_goals, m_read=m_read, m_high=m_high, m_screen=m_screen, m_work=m_work, m_aerial=lambda: aerial(False))
 if __name__ == '__main__': from scenes2 import SHOTS2; SHOTS.update(SHOTS2)
-if __name__ == '__main__': from scenes3 import SHOTS3; SHOTS.update(SHOTS3); from scenes4 import SHOTS4; SHOTS.update(SHOTS4)
+if __name__ == '__main__': from scenes3 import SHOTS3; SHOTS.update(SHOTS3); from scenes4 import SHOTS4; from scenes5 import SHOTS5; SHOTS.update({**SHOTS4, **SHOTS5})
 if __name__ == '__main__':
     n, out, sca, smp = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]); fr = []
     for a in sys.argv[5:]:
