@@ -194,3 +194,4 @@ def g_story(f):
 G = {k: v for k, v in globals().items() if k.startswith('g_')}
 def snug(g, k, cy=1010): return lambda f: cv2.warpAffine(g(f), np.float32([[k, 0, W/2*(1-k)], [0, k, cy*(1-k)]]), (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT)      # tall cards: clear of the title above and the subtitle below
 for _n, _k in (('g_dash', .89), ('g_total', .90), ('g_cancel', .92), ('g_build', .95)): G[_n] = snug(G[_n], _k)
+G['g_notes'] = snug(G['g_notes'], .93, 1200)
