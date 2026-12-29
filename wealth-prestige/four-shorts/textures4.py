@@ -41,4 +41,4 @@ for i, (c, t) in enumerate((((150, 92, 40), 'New car day'), ((60, 90, 120), 'Wee
 im.save(O+'feed11.png')
 im, d, C = page('My own goals')
 for i, (a, b) in enumerate((('No debt', 'by June'), ('Safety fund', '6 months'), ('Family trip', 'summer'), ('Own home', '5 years'), ('Peace of mind', ''))): C(220, 270+i*184, a, 118); b and C(850, 270+i*184, b, 104); d.line((60, 330+i*184, 90, 362+i*184, 142, 290+i*184), (150, 104, 30), 10, 'curve')
-im.save(O+'goals11.png')
+from PIL import ImageFilter; im.filter(ImageFilter.MinFilter(7)).save(O+'goals11.png')

@@ -15,3 +15,7 @@ Text for the YouTube description of videos 1, 3, 5 and 6:
 
 ## Rebuild
 `textures.py` (printed matter and screens), `textures2.py`, `textures3.py` (screens and paper of videos 5 and 6), `audio.py <1-6>`, `render.sh <out> 62 10 1 2 3 4 5` and `render.sh <out> 78 10 5t` or `render.sh <out> 70 10 6t` then `render.sh <out> 62 10 6` (Blender/Cycles frames, resumable), `edit.py <1-6>` (edit, grade, titles, export).
+
+## Five Shorts, December 2026 (internal numbers 7-11)
+- 7 Your Income Isn't Your Wealth, 8 The Silent Money Leak, 9 Your Brain Wants You to Spend, 10 One Skill: "Diffuse Transmission Plant", Khronos glTF Sample Assets, CC BY 4.0 (modified).
+- 11 Stop Comparing Your Financial Life: "Car Concept", "Diffuse Transmission Plant" and "Glass Vase Flowers", Khronos glTF Sample Assets, CC BY 4.0 (modified).

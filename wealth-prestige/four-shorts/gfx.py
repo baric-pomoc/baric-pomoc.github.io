@@ -192,6 +192,21 @@ def g_story(f):
         s = spring((f-t-5)/12)
         if f > t+5: put(x, card('st'+n, 316, 236, lambda p, n=n, c=c: (p.t(158, 88, '?', 118, c, 'dm', 'mm'), p.t(158, 186, n, 42, OFF, a='mm', fit=286)), 36, (36, 36, 40), c, 200), cx, 1352, (.5+.5*s)*1.02, clamp((f-t-4)/3))
     return x
+def feed(f):
+    """The luxury posts she is scrolling past: three pictures from these films."""
+    if 'strip' not in _c:
+        L = Image.new('RGB', (640, 2700), (24, 22, 24)); d = ImageDraw.Draw(L)
+        for i, (n, t, k, a) in enumerate((('p_prod_0030', 'New watch day', '8.4K', 380), ('k_lux_0015', 'Treat yourself', '15K', 560), ('c_drive_0030', 'New car day', '12K', 640))):
+            im = cv2.resize(cv2.imread(f'{FR[0]}/{n}.png'), (1080, 1920), interpolation=cv2.INTER_CUBIC)[a:a+1080]; im = np.clip(im.astype(np.float32)*1.3, 0, 255).astype(np.uint8); L.paste(Image.fromarray(im[..., ::-1]).resize((640, 640)), (0, i*840+110)); d.ellipse((26, i*840+26, 84, i*840+84), GOLD); d.text((106, i*840+55), t, OFF, ft('interb', 44), anchor='lm'); d.text((26, i*840+790), k+' likes', (240, 96, 90), ft('interb', 40), anchor='lm')
+        _c['strip'] = L
+    o = int(1680*(ss(4, 20, f)+ss(26, 42, f))/2); m = Image.new('L', (640, 840), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 639, 839), 56, 255)
+    C = card(f'feed{o}', 332, 432, lambda p: p.L.paste(_c['strip'].crop((0, o, 640, o+840)), (p.P*2+12, p.P*2+12), m), 34, edge=GOLD, ea=230); return C
+def over11(g, x, i):
+    y = np.arange(H, dtype=np.float32)
+    if i < 97: x *= (1-.62*(1-ss(92, 97, i))*np.clip((560-y)/160, 0, 1))[:, None, None]      # bright windows step back behind the title
+    if 98 <= i < 156: k = spring((i-98)/14); put(x, feed(i-98), 190+(k-1)*300, 850, .82+.13*k, min(1, k)*(1-ss(150, 155, i)), -3, 14*math.sin(i/22)); [_c.pop(q) for q in [q for q in _c if str(q).startswith('feed')][:-1]]
+    if i >= 452: x *= (1-.5*ss(478, 508, i)*np.clip((y-1420)/140, 0, 1))[:, None, None]
+    return x
 G = {k: v for k, v in globals().items() if k.startswith('g_')}
 def snug(g, k, cy=1010): return lambda f: cv2.warpAffine(g(f), np.float32([[k, 0, W/2*(1-k)], [0, k, cy*(1-k)]]), (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT)      # tall cards: clear of the title above and the subtitle below
 for _n, _k in (('g_dash', .89), ('g_total', .90), ('g_cancel', .92), ('g_build', .95)): G[_n] = snug(G[_n], _k)
