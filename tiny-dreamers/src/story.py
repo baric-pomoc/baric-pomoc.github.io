@@ -24,3 +24,11 @@ LINES[5]=[(1.2,'pogo',"Oh! A little duck!",1.6),(4.45,'theo',"One...",.6),(5.75,
  (16.6,'theo',"One,",.55),(17.25,'theo',"two,",.55),(17.9,'theo',"three,",.55),(18.55,'theo',"four,",.55),(19.2,'theo',"five!",.7),(20.4,'mira',"You did it!",1.05)]
 LINES[6]=[(1.25,'mira',"Can I play too, Pogo?",1.4),(3.05,'pogo',"Mine!",.65),(5.25,'theo',"You have two blocks!",1.5),(11.95,'pogo',"Oops!",.65),(13.85,'mira',"Let's build it together!",1.65),(16.75,'pogo',"Okay!",.65),(20.35,'theo',"We did it together!",1.4),(22.95,'pogo',"Sharing is fun!",1.4)]
 CUTX={3:[1.5,3,7,11,14.6,17],4:[4,8,13,18,22],5:[3,7,12,16,20],6:[2.75,4,8,13,15.5,18,22]}
+
+# ---- episodes 7-8: puzzle and rainy day ---------------------------------------------------
+DURS.update({7:25.,8:25.});TITLES.update({7:"Can You Solve Pogo's Puzzle",8:'What Do We Need on a Rainy Day'})
+LINES[7]=[(2.0,'pogo',"Oh! What's missing?",1.55),(4.75,'theo',"Circle,",.62),(5.45,'theo',"star,",.55),(6.10,'theo',"circle,",.62),(6.80,'theo',"star...",.60),(7.70,'mira',"What comes next?",1.1),
+ (9.35,'pogo',"Can you help me?",1.2),(15.0,'mira',"Look! The circle comes next!",2.0),(19.45,'theo',"Great thinking!",1.1),(20.95,'pogo',"We did it!",1.0)]
+LINES[8]=[(2.35,'mira',"Oh no! It's raining!",1.55),(5.75,'theo',"What do we need for the rain?",1.7),(9.15,'pogo',"Which one?",.85),(10.15,'mira',"Can you help us?",1.1),
+ (14.25,'mira',"An umbrella and rain boots!",2.0),(20.45,'pogo',"Splish, splash!",1.35),(22.35,'theo',"Ready for the rain!",1.35)]
+CUTX.update({7:[1.45,4,9,13,17.05,19],8:[4,7.5,9,13,16.4,19]})

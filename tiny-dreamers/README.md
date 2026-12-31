@@ -45,3 +45,13 @@ Build order for one episode (N = seconds × 30):
 4. `python post4.py EP` – titles, subtitles, grade, 1080×1920 encode
 
 All sounds, including the animals, are synthesised; no recordings, stock footage or paid services are used.
+
+## Episodes 7–8 (puzzle and rainy day)
+
+| Ep | Title | Length | Staging | World and props |
+|---|---|---|---|---|
+| 7 | Can You Solve Pogo's Puzzle? | 25 s | `ep7.py` | `sets7.MagicRoom`, `sets7.Board` (the shape order is defined once, in `Board.ORDER`) |
+| 8 | What Do We Need on a Rainy Day? | 25 s | `ep8.py` | `sets7.Cozy`, `sets7.RainyGarden`, umbrella, boots, sunglasses, bag |
+
+Built like episodes 3–6: `audio4.py EP`, then `render.py EP 0 750 --w 900 --h 1600 --spp 2`, then `post4.py EP`.
+All voices, music, rain and splashes are synthesised; no recordings or stock footage are used.

@@ -29,6 +29,19 @@ CH={3:([(43,(59,62,67)),(48,(60,64,67)),(50,(57,62,66)),(43,(59,62,67))],[(0,79)
  4:([(41,(60,65,69)),(46,(58,62,65)),(48,(58,60,64)),(41,(60,65,69))],[(0,77),(.75,81),(1,84),(2,82),(2.5,79),(3,77),(4,76),(4.5,79),(5,82),(5.5,79),(6,81),(7,77)]),
  5:([(48,(60,64,67)),(45,(57,60,64)),(41,(57,60,65)),(43,(59,62,67))],[(0,76),(1,79),(2,72),(3,76),(4,77),(5,81),(6,79),(7,74)]),
  6:([(50,(62,66,69)),(47,(59,62,66)),(43,(59,62,67)),(45,(57,61,64))],[(0,78),(.5,81),(1,86),(2,83),(2.5,81),(3,78),(4,79),(5,83),(6,81),(6.5,78),(7,76)])}
+CH[7]=([(48,(60,64,67)),(53,(60,65,69)),(45,(57,60,64)),(43,(59,62,67))],[(0,84),(.5,79),(1,76),(1.5,79),(2,81),(3,77),(4,76),(4.5,79),(5,84),(5.5,83),(6,79),(7,74)])
+CH[8]=([(43,(59,62,67)),(40,(59,64,67)),(48,(60,64,67)),(50,(57,62,66))],[(0,74),(.5,79),(1,83),(2,81),(2.5,79),(3,76),(4,72),(4.5,76),(5,79),(5.5,84),(6,81),(7,78)])
+def rainbed(T,v=1,seed=12):
+    """soft rain: filtered hiss with slow swell plus hundreds of tiny drops"""
+    n=F(T);r=np.random.default_rng(seed);x=sg.sosfilt(sg.butter(1,[900,6500],'bp',fs=SR,output='sos'),r.normal(size=n))*.040*(1+.25*np.sin(np.arange(n)/SR*1.1))
+    for i in range(int(T*26)): p=int(r.uniform(0,n-2200));q=np.arange(1900)/SR;f=r.uniform(1400,4200);x[p:p+1900]+=np.sin(2*np.pi*f*(1-3*q)*q)*np.exp(-q*r.uniform(140,300))*r.uniform(.01,.055)
+    return x*v
+def splashy(L=.7,seed=1,v=1):
+    """playful puddle splash: a bright burst, then bubbly plops"""
+    n=F(L);t=np.arange(n)/SR;r=np.random.default_rng(seed);x=sg.sosfilt(sg.butter(2,[500,5200],'bp',fs=SR,output='sos'),r.normal(size=n))*np.exp(-t*9)*np.minimum(t*180,1)*.42;x+=np.sin(2*np.pi*(150*t-160*t*t))*np.exp(-t*22)*.40
+    for i in range(9): p=int(r.uniform(.06,.75)*n*.8);q=np.arange(min(3600,n-p))/SR;x[p:p+len(q)]+=np.sin(2*np.pi*np.cumsum(r.uniform(380,900)*(1+5*q))/SR)*np.exp(-q*52)*.16*r.uniform(.4,1)
+    return x*v
+def plip(f=1500,v=1): t=np.arange(F(.09))/SR;return v*np.sin(2*np.pi*f*(1+2.2*t)*t)*np.exp(-t*62)*.22
 def score(ep,D):
     b=np.zeros((F(D),2));C,mel=CH[ep]
     def full(t0,t1,v=1,lead=True,soft=False):
@@ -62,6 +75,15 @@ def score(ep,D):
     if ep==6:
         full(0,2.9,.72);add(b,pad((59,62,66),5.2),2.9,.06);[add(b,marimba(m,1.0),3.5+i*.5,.10) for i,m in enumerate((66,62,59,62,66,69,66,62,64))]
         sneak(8,11.2,.55);add(b,pad((62,66,69),5.),13,.055);full(13.5,18,.50,True,True);full(18,20.05,.62,False);full(20.05,23.7,1.0);fin(23.8)
+    if ep==7:                                                       # music box; almost silent while children think
+        full(1.5,8.9,.55,True,True)
+        for i,t in enumerate(np.arange(9,12.95,.5)): add(b,bell((72,76,79,76)[i%4],1.0),t,.028);add(b,wood(1200 if i%2 else 900,.35),t,.05)
+        add(b,pad((57,60,64),4.4),9,.020);full(13.0,16.95,.48,False,True);full(17.05,19,.75,False);full(19,23.4,1.0);fin(23.5)
+    if ep==8:
+        full(0,1.75,.80);add(b,pad((55,59,62),2.6),1.8,.045);[add(b,marimba(m,.8),2.05+i*.25,.10) for i,m in enumerate((79,76,74,71,72,69))]
+        full(4,8.95,.62)
+        for i,t in enumerate(np.arange(9,12.95,.5)): add(b,marimba((67,71,74,71)[i%4],.6),t,.05,.2*(-1)**i);add(b,wood(1200 if i%2 else 900,.35),t,.05)
+        full(13.1,18.9,.62);full(19,23.6,1.0);fin(23.6)
     return b
 def build(ep):
     from kokoro_onnx import Kokoro
@@ -115,7 +137,32 @@ def build(ep):
         A(cloth(),13.6,.4);A(wood(560),14.55,.3);A(bell(81,1.4),14.55,.12);A(cloth(),16.05,.5);A(sparkle(.7,1,88),16.75,.45);[A(bell(m,1.8),16.75+i*.12,.16) for i,m in enumerate((74,78,81))]
         A(wood(560),18.74,.7,.2);A(wood(620),19.14,.7,-.2);A(wood(760),19.99,.85);A(sparkle(1.2),20.1,.75)
         a,ph=tts(k,"Yay!",'mira',.7);add(vo,a,21.72-.0,.0);A(slap(),22.52,1.15);A(sparkle(.6),22.55,.5);A(sparkle(.9,1,79),23.6,.4)
-    if ep!=6:
+    if ep==7:
+        A(sparkle(1.4),.12,.85);[A(bell(m,1.8),.20+i*.09,.15) for i,m in enumerate((76,79,84,88,91))];A(boing(.30,300,1.7),.42,.35);A(whoosh(.5),1.38,.5);A(sparkle(1.1,1,79),1.5,.5);A(cloth(),2.0,.3)
+        for i in range(4): A(step(),4.0+i*.28*.9,.30,-.4)
+        for i,(a,_,_,_) in enumerate(LINES[7][1:5]): A(bell((72,76,72,76)[i],1.6),a-.05,.26);A(poptone((420,560)[i%2]),a-.06,.28)
+        A(sparkle(.6),7.55,.30);[A(bell(m,.9),11.0+i*.62,.085) for i,m in enumerate((72,74,76))]
+        A(poptone(430),13.02,.9,.2);A(sparkle(.7),13.05,.45,.2);A(poptone(560),13.22,.9,-.2);A(cloth(),13.85,.3);A(slide(.35,420,560),14.25,.22)
+        A(slide(.80,320,980),16.05,.42);A(sparkle(1.0),16.08,.6,.2);A(wood(520),16.93,.9);A(thud(),16.93,.5);[A(bell(m,2.2),17.0+i*.03,.17) for i,m in enumerate((72,76,79,84))]
+        for i in range(5): A(bell((79,83,79,83,88)[i],1.5),17.27+.13*i,.20,-.4+.2*i)
+        A(sparkle(1.5),17.75,.7)
+        for t in(19.35,19.95,21.0,21.6,22.2,23.3): A(boing(.22,300,1.6),t,.24)
+        for t in np.arange(19.15,24.4,1/3.4): A(slap(),t,.16,-.35)
+        A(sparkle(1.2),19.1,.6);A(sparkle(1.2,1,79),21.1,.5);A(sparkle(1.3),23.5,.6);laugh(22.35,'mira',.75)
+    if ep==8:
+        n=N;t_=np.arange(n)/SR;g=np.interp(t_,[0,1.9,2.7,4,18.9,19.05,25],[0,0,1,.42,.42,1.0,1.0]);add(fx,rainbed(D)*g*.80,0)
+        A(birds(.6,3500),.25,.45,.6);A(birds(.5,3900),1.0,.35,.5);A(cloth(),.65,.6);A(poptone(520),.70,.30);A(whoosh(.8),1.45,.7);A(slide(.45,620,300),1.75,.35)
+        for i,t in enumerate((1.98,2.10,2.25,2.33,2.5)): A(plip(1300+170*i),t,.8)
+        for t,f in((4.35,560),(4.98,430),(5.62,500)): A(wood(f),t,.75);A(cloth(),t-.45,.4);A(poptone(f),t,.35)
+        A(cloth(),6.4,.4);A(slide(.40,320,760),6.6,.35);A(poptone(640),7.02,.6);[A(bell(m,1.1),7.55+i*.10,.13) for i,m in enumerate((79,83,86))]
+        [A(bell(m,.9),11.45+i*.55,.085) for i,m in enumerate((74,76,79))]
+        A(sparkle(1.1),13.08,.7);[A(bell(m,1.8),13.12+i*.08,.14) for i,m in enumerate((79,83,86,91))];A(cloth(),13.95,.45);A(slide(.4,380,660),14.2,.25);A(sparkle(.8,1,79),15.22,.5);A(poptone(480),15.25,.5);A(slide(.35,700,380),15.38,.30);A(wood(600),15.80,.4)
+        A(whoosh(.35),16.58,.9);A(cloth(),16.62,.9);A(poptone(300),16.80,.9);A(sparkle(1.1),16.65,.6);A(poptone(700),17.0,.35)
+        r=np.random.default_rng(5);[A(plip(r.uniform(1100,2300)),t,.75,r.uniform(-.4,.4)) for t in np.sort(r.uniform(17.4,18.95,17))]
+        for i,t in enumerate((19.72,20.90,21.44,23.10,24.22)): A(boing(.24,280,1.7),t-.48,.26);A(splashy(.75,i+1),t-.02,(.7,1.0,1.0,1.0,.9)[i])
+        for t in np.arange(19.5,22.0,.5): A(plip(500,.7),t,.5,-.4);A(step(),t,.3,-.4)
+        laugh(21.55,'pogo',.7);A(sparkle(1.2),23.7,.55)
+    if ep not in(6,7,8):
         for t,f in((.9,3500),(5.4,3900),(9.9,3300),(12.4,3700),(17.4,3600),(20.3,3450)): A(birds(.6,f),t,.45,.6)
         r=np.random.default_rng(9);am=sg.sosfilt(sg.butter(1,[300,1800],'bp',fs=SR,output='sos'),r.normal(size=N));add(fx,am*.006*(1+.5*np.sin(np.arange(N)/SR*.7)),0)
     if ep==5: add(fx,water(D),0,.9)
