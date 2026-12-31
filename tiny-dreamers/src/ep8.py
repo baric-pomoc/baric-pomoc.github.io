@@ -73,7 +73,7 @@ class Ep(Dir):
             s.tab.r.location=(0,TY,0);pk=sm((t-13.95)/.28);up=sm((t-14.2)/.55);ml=(.42,.10);my=-.30
             gu=sm((t-13.1)/.35)*(1-.7*sm((t-15.0)/.5));P1=np.array((.205,-.10,.50));ax=mixv(aU/np.linalg.norm(aU),(.02,-.05,1),up);pq=mixv(pU,P1,up)+np.array((0,0,.05*math.sin(math.pi*up)));gripU(pq,ax,0)
             gz=np.array(pq)+np.array(ax)/np.linalg.norm(ax)*.30*SC
-            if gu>.02: s.halo(gz,.30,.85*gu)
+            if gu>.02: s.halo(gz,.30-.14*up,(.85-.62*up)*gu)
             hR=mixv(rest(-1),grip(-1,rt(ml,my,pq)),pk)
             s.kid(mi,t,ml,my,mixv(mixv(pU,gz,up),V,sm((t-14.5)/.3)*(1-bump_(t,15.3,16.2)*.8)),smile=1,brow=.75,tilt=-.05,lean=.15*pk*(1-up),hands=[hR,mixv(rest(1),(.06,-.12,.53),.0)],hk=('fist' if pk>.8 else 'open','relax'),palm=((.6,.1,-.6) if up<.4 else (.8,.5,0),None))
             tl=(-.07,.06);b1=sm((t-14.95)/.25);b2=sm((t-15.2)/.4);pb=mixv(pB,(-.08,-.17,.525),b2)+np.array((0,0,.008*math.sin(t*9)*b2));s.bo.put(pb,(0,0,mix(.45,.12,b2)))
