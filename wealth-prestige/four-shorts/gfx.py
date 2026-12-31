@@ -235,7 +235,7 @@ def g_month(f):
     """A month of quiet charges, dropping onto the calendar one by one."""
     x = bg(f+20); k = spring((f+3)/15); ry = 9*math.sin((f+4)/26); D = {1: 0, 3: 2, 6: 3, 9: 5, 12: 4, 14: 1, 17: 3, 20: 7, 22: 2, 25: 6, 28: 4}; n = sum(f >= 5+j*4 for j in range(11)); cw, y0 = 122, 226
     def paint(p):
-        p.t(50, 82, 'This month', 58, OFF, 'dm'); p.t(870, 82, f'{n} payments', 46, (255, 120, 96), a='rm'); p.ln((50, 146, 870, 146), (74, 68, 60), 2)
+        p.t(50, 82, 'This month', 58, OFF, 'dm'); p.t(870, 82, f'{n} payment'+'s'*(n != 1), 46, (255, 120, 96), a='rm'); p.ln((50, 146, 870, 146), (74, 68, 60), 2)
         for d in range(1, 31): c, r = (d-1) % 7, (d-1)//7; p.rr(34+c*cw, y0-50+r*132, 34+c*cw+cw-10, y0-50+r*132+122, 20, (44, 43, 48)); p.t(50+c*cw, y0-26+r*132, str(d), 27, GY, 'inter')
     put(x, card(f'cal{n}', 920, 860, paint, 48), W/2, 990, .8+.2*k, 1); [_c.pop(q) for q in [q for q in _c if str(q).startswith('cal')][:-1]]
     for j, (d, s) in enumerate(D.items()):
