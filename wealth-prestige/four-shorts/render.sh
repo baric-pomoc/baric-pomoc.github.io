@@ -14,4 +14,5 @@ L8="k_lux:0-32:3 k_desk:0-100:5 k_shock:0-20:2,20-46:4 k_review:0-77:4 k_end:0-4
 L9="p_scroll:0-20:2,20-40:4 p_prod:0-14:2,14-62:4 p_brain:0-20:4,20-45,45-76:4 p_pulse:0-8:4,8-28,28-44:4,44-62,62-98:4 p_box:0-14:2,14-60:4 p_unused:0-8:4,8-22,22-68:4 p_down:0-36:2,36-82:4 p_calm:0-110:5"
 L10="s_look:0-18:2,18-58:4 s_noise:0-62:4 s_code:0-72:4 s_note:0-52:3 s_present:0-62:4 s_client:0-14:2,14-42:4 s_city:0-98:4"
 L11="c_drive:0-50 c_pass:0-50 c_scroll:0-60:4 c_down:0-44:2,44-70:5 c_desk:0-68:4 c_home:0-102:4 c_free:0-96:4"
+L12="q_phone:0-46:2 q_face:0-24:2,24-50:4 q_desk:0-68:5 q_tv:0-62:5 q_food:0-14:2,14-42:4 q_coffee:0-16:2,16-42:4 q_buy:0-20:2,20-40:4 q_shock:0-14:2,14-38:4 q_review:0-22:2,22-56:4 q_mark:0-42:2 q_office:0-46:4"
 for v in "$@"; do k=L$v; printf '%s\n' ${!k}; done | sed 's/:/ /; s/,/ /g' | xargs -P2 -L1 bash -c 'THR=2 '"$PY"' scenes.py $0 '"$O"' '"$C"' '"$P"' $* > '"$O"'/$0.log 2>&1 || echo FAILED $0'; echo RENDERED "$@"

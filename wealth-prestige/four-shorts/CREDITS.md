@@ -19,3 +19,7 @@ Text for the YouTube description of videos 1, 3, 5 and 6:
 ## Five Shorts, December 2026 (internal numbers 7-11)
 - 7 Your Income Isn't Your Wealth, 8 The Silent Money Leak, 9 Your Brain Wants You to Spend, 10 One Skill: "Diffuse Transmission Plant", Khronos glTF Sample Assets, CC BY 4.0 (modified).
 - 11 Stop Comparing Your Financial Life: "Car Concept", "Diffuse Transmission Plant" and "Glass Vase Flowers", Khronos glTF Sample Assets, CC BY 4.0 (modified).
+
+## Where Does All Your Money Go? December 2026 (internal number 12, 22 s)
+- "Diffuse Transmission Plant" and "Glass Vase Flowers", Khronos glTF Sample Assets, CC BY 4.0 (modified).
+- Rebuild: `textures5.py`, `audio.py <..> 12`, `render.sh <out> 66 10 12`, `edit.py 12`. All amounts are made-up examples.

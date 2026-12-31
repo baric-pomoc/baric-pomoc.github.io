@@ -1,6 +1,6 @@
-"""Edit, grade, titles, subtitles and logo of the four Shorts; pipes the finished frames to ffmpeg. usage: edit.py <1-11> <frames dir> <audio dir> <font dir> <out.mp4> [still t1 t2 ...]"""
+"""Edit, grade, titles, subtitles and logo of the four Shorts; pipes the finished frames to ffmpeg. usage: edit.py <1-12> <frames dir> <audio dir> <font dir> <out.mp4> [still t1 t2 ...]"""
 import sys, os, re, json, glob, math, subprocess, numpy as np, cv2, five, gfx; from PIL import Image, ImageDraw, ImageFont
-V = int(sys.argv[1]); FR, AU, FT, OUT = sys.argv[2:6]; ST = sys.argv[7:] if len(sys.argv) > 6 else None; W, H, FPS = 1080, 1920, 30; N = 540 if V > 4 else 450; cv2.setNumThreads(2)
+V = int(sys.argv[1]); FR, AU, FT, OUT = sys.argv[2:6]; ST = sys.argv[7:] if len(sys.argv) > 6 else None; W, H, FPS = 1080, 1920, 30; N = 660 if V == 12 else 540 if V > 4 else 450; LT = N/30-1.25; cv2.setNumThreads(2)
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
 # first frame of each shot; a third value is a dissolve length in frames
 CUTS = {1: [(0, 'l_watch'), (60, 'l_coast', 5), (150, 'l_pent', 7), (240, 'l_lobby', 7), (330, 'l_aerial', 6), (390, 'l_desk', 7)],
@@ -100,7 +100,7 @@ def titles(x, t):
     if V == 2 and t > 13.05: draw(x, layer('WEALTH', 'cinzel', 150, True, 14), W/2, 800, ss(13.15, 13.85, t), .95+.05*out((t-13.15)/1.8)); draw(x, layer('& PRESTIGE', 'cinzel', 124, True, 8), W/2, 952, ss(13.3, 14.0, t), .95+.05*out((t-13.3)/1.7)); rule(x, 1054, 760, out((t-13.6)/.9)); draw(x, layer('BUILD YOUR LEGACY.', 'inter', 50, False, 9), W/2, 1122, ss(13.8, 14.4, t))
     if V == 3: clock(x, t)
     if V == 3 and t > 13.2: rule(x, 1548, 420, out((t-13.2)/.9), .8); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 46, True, 4), W/2, 1594, ss(13.2, 13.9, t))
-    if V > 4 and t > 16.75: shade(x, 1500, 1740, .55*ss(16.75, 17.2, t)); rule(x, 1548, 660, out((t-16.75)/.6)); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 76, True, 5), W/2, 1618, ss(16.75, 17.15, t), .95+.05*out((t-16.75)/1.1))
+    if V > 4 and t > LT: shade(x, 1500, 1740, .55*ss(LT, LT+.45, t)); rule(x, 1548, 660, out((t-LT)/.6)); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 76, True, 5), W/2, 1618, ss(LT, LT+.4, t), .95+.05*out((t-LT)/1.1))
     if V == 4 and t > 13.4: rule(x, 1548, 620, out((t-13.4)/.9)); draw(x, layer('WEALTH & PRESTIGE', 'cinzel', 68, True, 5), W/2, 1612, ss(13.4, 14.2, t))
     c = next((c for c in SUBS if c['a'] <= t < (min(c['b'], 3) if V == 6 and c['a'] < 2.9 else c['b'])), None)
     if c:

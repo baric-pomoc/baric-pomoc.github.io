@@ -20,6 +20,11 @@ VO = {7: [("A high income doesn't automatically make you wealthy.", 1.0, [(.06, 
            ('You see the car, not the full story.', .96, [(5.66, [['You see *the car*,'], ['not the *full story*.']])]),
            ('Stop comparing appearances.', .84, [(8.02, [['*Stop comparing*', 'appearances.']])]),
            ('Build a financial life', .84, [(12.10, [['Build a', '*financial life*']])]), ('that works for you.', .82, [(14.05, [['that works *for you*.']])])]}
+VO[12] = [('Where does all your money go?', .80, [(.10, [['*Where* does all', 'your *money go*?']])]),      # 12: Where Does All Your Money Go? (22 s, female narrator)
+          ('It rarely disappears all at once.', .86, [(3.20, [['It *rarely disappears*', 'all at once.']])]),
+          ("It's the forgotten subscription, the delivery fee, the extra coffee, and the things you buy without thinking.", .92, [(6.95, [["It's the *forgotten*", '*subscription*,']]), (8.85, [['the *delivery fee*,']]), (10.05, [['the *extra coffee*,']]), (11.25, [['and the things you buy', '*without thinking*.']])]),
+          ('Each seems small.', .84, [(13.35, [['Each *seems small*.']])]), ('Together, they drain your budget.', .86, [(15.05, [['Together, they', '*drain your budget*.']])]),
+          ('Check your last 30 days.', .86, [(18.05, [['*Check* your', '*last 30 days*.']])]), ('You might be surprised.', .84, [(20.0, [['You might be', '*surprised*.']])])]
 E = lambda a, b, c, d: [(0, 3, *a, .6, 0, 0), (3, 7, *b, .66, .5, .3), (7, 12, *c, .85, .5, .6), (12, 15, *d, 1.0, .25, 1), (15, 18, *a, .95, 0, 0)]
 Dm, Bb, Fa, Cm, Am, Gm, Em, Ga, Da = (38, [57, 62, 65]), (34, [58, 62, 65]), (41, [57, 60, 65]), (36, [55, 60, 64]), (33, [57, 60, 64]), (31, [55, 58, 62]), (40, [55, 59, 64]), (43, [55, 59, 62]), (38, [57, 62, 66])
 SEC = {7: E(Dm, Bb, Fa, Cm), 8: E(Am, Fa, Dm, Cm), 9: E(Em, Cm, Am, Ga), 10: E(Cm, Am, Fa, Ga), 11: E(Dm, Gm, Bb, Fa)}
@@ -34,7 +39,10 @@ TITLES = {7: [(0, 3, [('HIGH INCOME', 0, -1), ('≠ WEALTH', 1, -1)]), (3, 7, [(
           9: [(0, 3, [('IMPULSE', 0, -1), ('BUYING?', 1, -1)]), (3, 8.15, [('INSTANT', 0, .10), ('GRATIFICATION', 1, .4)]), (8.25, 12, [('THE EXCITEMENT', 0, .10), ('FADES.', 1, .9)]), (12, 18, [('THINK BEFORE', 0, .15), ('YOU BUY.', 1, .9)])],
           10: [(0, 3, [('WANT TO', 0, -1), ('EARN MORE?', 1, -1)]), (3, 7, [('STOP CHASING', 0, .10), ('SHORTCUTS.', 1, .5)]), (7, 12, [('LEARN. PRACTICE.', 0, .10), ('IMPROVE.', 1, 2.2)]), (12, 18, [('CREATE', 0, .15), ('REAL VALUE.', 1, .5)])],
           11: [(0, 3, [("WHAT YOU SEE ISN'T", 0, -1), ('THE WHOLE STORY.', 1, -1)]), (3, 7.9, [("YOU DON'T KNOW", 0, .10), ('THE FULL STORY.', 1, .4)]), (7.95, 12, [('FOCUS ON YOUR', 0, .10), ('OWN JOURNEY.', 1, .5)]), (12, 18, [('BUILD YOUR', 0, .15), ('OWN WEALTH.', 1, .5)])]}
-SY = {v: 1560 for v in range(7, 12)}; SUBY = {v: [(448, 540, 1425)] for v in (7, 10)}; OVER = {8: lambda g, x, i: g.over8(g, x, i), 9: lambda g, x, i: g.over9(g, x, i), 10: lambda g, x, i: g.over10(g, x, i), 11: lambda g, x, i: g.over11(g, x, i)}
-SOFT = {'i_desk', 'i_look'}; WARM = {'i_face', 'i_phone', 'i_pull'}
+SEC[12] = [(0, 3, *Am, .6, 0, 0), (3, 7, *Fa, .66, .5, .3), (7, 10, *Dm, .78, .5, .5), (10, 13, *Cm, .86, .5, .7), (13, 15, *Gm, .80, .5, .3), (15, 18, *Bb, 1.0, .25, 1), (18, 20, *Fa, .92, .5, .6), (20, 22, *Am, .95, 0, 0)]; MEL[12] = [2, 0, 1, 2]
+CUTS[12] = [(0, 'q_phone'), (44, 'q_face'), (90, 'q_desk', 4), (154, 'g_month', 5), (209, 'q_tv', 5), (265, 'q_food', 4), (301, 'q_coffee', 4), (337, 'q_buy', 4), (370, 'g_storm'), (397, 'g_sum', 4), (508, 'q_shock', 4), (540, 'q_review', 6), (588, 'q_mark', 5), (622, 'q_office', 6)]
+TITLES[12] = [(0, 3, [('WHERE DOES ALL', 0, -1), ('YOUR MONEY GO?', 1, -1)]), (3, 6.95, [('SMALL, RECURRING', 0, .10), ('PAYMENTS.', 1, .45)]), (6.97, 8.82, [('SUBSCRIPTIONS.', 1, .30)]), (8.82, 10.03, [('DELIVERY.', 1, .06)]), (10.03, 11.23, [('COFFEE.', 1, .10)]), (11.23, 13.2, [('IMPULSE BUYS.', 1, .30)]), (13.25, 18, [('SMALL EXPENSES', 0, .10), ('ADD UP.', 1, .5)]), (18, 22, [('TRACK YOUR', 0, .10), ('MONEY.', 1, .4)])]
+SY = {v: 1560 for v in range(7, 13)}; SUBY = {v: [(448, 540, 1425)] for v in (7, 10)}; SUBY[12] = [(598, 660, 1425)]; OVER = {8: lambda g, x, i: g.over8(g, x, i), 9: lambda g, x, i: g.over9(g, x, i), 10: lambda g, x, i: g.over10(g, x, i), 11: lambda g, x, i: g.over11(g, x, i), 12: lambda g, x, i: g.over12(g, x, i)}
+SOFT = {'q_buy', 'q_review', 'q_mark', 'i_desk', 'i_look'}; WARM = {'q_phone', 'q_food', 'q_office', 'q_tv', 'i_face', 'i_phone', 'i_pull'}
 try: from five_sfx import SFX
 except ImportError: SFX = {}

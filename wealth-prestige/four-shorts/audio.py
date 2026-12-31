@@ -1,8 +1,8 @@
-"""Score, sound design and (videos 3, 4) narration for the Shorts (1-4: 15 s, 5-11: 18 s). usage: audio.py <work dir> <out dir> <1-11>
+"""Score, sound design and (videos 3, 4) narration for the Shorts (1-4: 15 s, 5-11: 18 s, 12: 22 s). usage: audio.py <work dir> <out dir> <1-12>
 Everything is synthesised here, so there is nothing to license. Each chord lasts one storyboard section, so the harmony turns on the picture cuts."""
 import sys, os, json, numpy as np, soundfile as sf, five
 from scipy.signal import resample, resample_poly, fftconvolve, butter, sosfilt
-W, O, V = sys.argv[1], sys.argv[2], int(sys.argv[3]); HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000; D = 18 if V > 4 else 15; N = D*SR; R = np.random.default_rng(40+V); os.makedirs(O, exist_ok=True)
+W, O, V = sys.argv[1], sys.argv[2], int(sys.argv[3]); HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000; D = 22 if V == 12 else 18 if V > 4 else 15; N = D*SR; R = np.random.default_rng(40+V); os.makedirs(O, exist_ok=True)
 src = open(HERE+'/../audio.py').read(); G = dict(np=np, butter=butter, sosfilt=sosfilt, SR=SR, R=R); a = src.index('tt = lambda'); b = src.index("for l in TL['lines']:"); c = src.index('def piano'); d = src.index('# A minor'); exec(src[a:b]+src[c:d], G); tt, mf, filt, piano, strings, sub, tick, whoosh, riser, chime = (G[k] for k in 'tt mf filt piano strings sub tick whoosh riser chime'.split())
 B = {k: np.zeros((N+SR*6, 2)) for k in ('vo', 'mus', 'fx')}
 def put(k, x, t, g=1, pan=0): i = max(0, int(t*SR)); x = x[:len(B[k])-i]; B[k][i:i+len(x), 0] += x*g*np.sqrt(1-pan); B[k][i:i+len(x), 1] += x*g*np.sqrt(1+pan)
@@ -29,8 +29,9 @@ VO = {3: [('Before buying something expensive, give yourself 24 hours.', .88, [(
 subs, srt = [], []
 if VO:
     import onnxruntime as ort; from kokoro_onnx import Kokoro
-    o = ort.SessionOptions(); o.intra_op_num_threads = 1; K = Kokoro.from_session(ort.InferenceSession(W+'/tts/kokoro-v1.0.onnx', o), W+'/tts/voices-v1.0.bin'); P = .91; voice = .65*K.get_voice_style('am_michael')+.35*K.get_voice_style('am_onyx')
-    def say(t, sp): a, sr = K.create(t, voice=voice, speed=sp/P, lang='en-us'); a = resample(a, int(len(a)/P)); return resample_poly(a*.12/np.sqrt(np.mean(a[np.abs(a) > .01]**2)), SR, sr)
+    o = ort.SessionOptions(); o.intra_op_num_threads = 1; K = Kokoro.from_session(ort.InferenceSession(W+'/tts/kokoro-v1.0.onnx', o), W+'/tts/voices-v1.0.bin'); P = .91; g_ = K.get_voice_style; voice = .65*g_('am_michael')+.35*g_('am_onyx')
+    if V == 12: P = .935; voice = .58*g_('af_bella')+.42*g_('af_heart'); HUSH = .72*voice+.28*g_('af_nicole')      # warm, mature woman; a little breath in the opening question
+    def say(t, sp): a, sr = K.create(t, voice=HUSH if V == 12 and t.startswith('Where') else voice, speed=sp/P, lang='en-us'); a = resample(a, int(len(a)/P)); return resample_poly(a*.12/np.sqrt(np.mean(a[np.abs(a) > .01]**2)), SR, sr)
     def trim(x): i = np.where(np.abs(x) > .012)[0]; x = x[max(0, i[0]-400):i[-1]+1900]; n = len(x); return x*np.minimum(1, np.minimum(np.arange(n), np.arange(n)[::-1])/350)
     def split(x, k):
         """Cut at the k longest quiet spots (the commas)."""

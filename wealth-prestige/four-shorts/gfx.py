@@ -207,7 +207,64 @@ def over11(g, x, i):
     if 98 <= i < 156: k = spring((i-98)/14); put(x, feed(i-98), 190+(k-1)*300, 850, .82+.13*k, min(1, k)*(1-ss(150, 155, i)), -3, 14*math.sin(i/22)); [_c.pop(q) for q in [q for q in _c if str(q).startswith('feed')][:-1]]
     if i >= 452: x *= (1-.5*ss(478, 508, i)*np.clip((y-1420)/140, 0, 1))[:, None, None]
     return x
+# ---------- 12: Where Does All Your Money Go? (22 s)
+SUB12 = [('Streaming plan', '14.99', 'play', (206, 62, 48)), ('Music plan', '10.99', 'play', (160, 72, 140)), ('App plan', '9.99', 'app', (96, 110, 186)), ('Fitness app', '12.99', 'app', (62, 132, 150)), ('Cloud storage', '2.99', 'app', (110, 110, 118)), ('Delivery fee', '5.99', 'box', (206, 138, 52)), ('Coffee', '7.50', 'cup', (140, 92, 60)), ('Snacks', '3.50', 'box', (150, 112, 60)), ('Online buy', '24.50', 'bag', (62, 146, 108)), ('Ride', '11.80', 'loop', (70, 120, 170))]
+def icon12(p, k, x, y, r, c):
+    if k == 'cup': p.rr(x-r, y-r, x+r, y+r, r*.46, c); p.rr(x-r*.46, y-r*.30, x+r*.26, y+r*.46, r*.16, OFF); p.arc(x+r*.28, y+r*.04, r*.22, -90, 90, OFF, r*.11); [p.ln((x+a*r, y-r*.62, x+a*r, y-r*.40), OFF, r*.09) for a in (-.28, .06)]
+    elif k == 'bag': p.rr(x-r, y-r, x+r, y+r, r*.46, c); bag(p, x, y, r*1.2, OFF)
+    else: icon(p, k, x, y, r, c)
+def n12(i): n, v, k, c = SUB12[i % 10]; return card(f'm{i % 10}', 860, 150, lambda p: (icon12(p, k, 86, 75, 42, c), p.t(156, 75, n, 50), p.t(816, 75, '−$'+v, 54, RED, a='rm')), 40, edge=(120, 116, 110))
+def renew(j): n, v, k, c = SUB12[j]; return card(f'r{j}', 860, 330, lambda p: (icon12(p, k, 120, 120, 62, c), p.t(214, 92, n, 58), p.t(214, 152, ('Last used 7 months ago', 'Charged automatically', 'Charged automatically')[j], 40, GOLD if j == 0 else GY, 'inter'), p.t(810, 262, '−$'+v, 92, RED, a='rm'), p.rr(60, 232, 300, 296, 32, (120, 30, 22)), p.t(180, 264, 'RENEWED', 38, OFF, a='mm')), 40, edge=(120, 116, 110))
+def pricetag(x, i, a, b, n, v, y=1335):
+    """What this habit costs, on the picture."""
+    if a <= i < b: q = spring((i-a)/11); put(x, card('pt'+n, 780, 140, lambda p: (p.rr(0, 0, 14, 140, 7, RED), p.t(56, 70, n, 52, fit=400), p.t(736, 70, '−$'+v, 66, RED, a='rm')), 34, edge=RED, ea=120), W/2, y+120*(1-q), .8+.2*q, clamp((i-a+1)/3)*(1-ss(b-4, b, i)))
+def over12(g, x, i):
+    if 8 <= i < 44:
+        for j, (k, cy, rz) in enumerate(((0, 1010, -2), (5, 1150, 2), (6, 1290, -1.5))):
+            t = 10+j*8; q = spring((i-t)/11)
+            if i >= t: put(x, n12(k), W/2+(-1)**j*16+(1-q)*420, cy, .74+.10*q, clamp((i-t+1)/3)*(1-ss(39, 43, i)), rz, 0, 0, .8)
+    if 90 <= i < 154:
+        s = cv2.resize(cv2.GaussianBlur(cv2.resize(x, (W//4, H//4), interpolation=cv2.INTER_AREA), (0, 0), 1.6), (W, H)); k = ss(92, 100, i); x = x*(1-.55*k)+s*.30*k
+        for j in range(3):
+            t = 96+j*18; q = spring((i-t)/12); o = sum(ss(t+18*u, t+18*u+8, i) for u in range(1, 3-j))
+            if i >= t: put(x, renew(j), W/2+560*(1-q), 1230-250*o, 1.02-.09*o, clamp((i-t+1)/3)*(1-.42*o), 0, -24*(1-q))
+    pricetag(x, i, 226, 265, 'Streaming plan', '14.99'); pricetag(x, i, 272, 301, 'Delivery fee', '5.99'); pricetag(x, i, 312, 337, 'Extra coffee', '7.50')
+    if 350 <= i < 370: q = spring((i-350)/10); put(x, card('op', 640, 140, lambda p: (p.ln((60, 72, 84, 96, 126, 46), OFF, 10), p.t(160, 70, 'ORDER PLACED', 54, OFF)), 70, (30, 140, 76), GREEN, 255), W/2, 1335, .8+.2*q, clamp((i-349)/3)); 350 <= i < 362 and finger(x, W/2, 1335, 40+14*(i-350), 1-(i-350)/12)
+    return x
+def g_month(f):
+    """A month of quiet charges, dropping onto the calendar one by one."""
+    x = bg(f+20); k = spring((f+3)/15); ry = 9*math.sin((f+4)/26); D = {1: 0, 3: 2, 6: 3, 9: 5, 12: 4, 14: 1, 17: 3, 20: 7, 22: 2, 25: 6, 28: 4}; n = sum(f >= 5+j*4 for j in range(11)); cw, y0 = 122, 226
+    def paint(p):
+        p.t(50, 82, 'This month', 58, OFF, 'dm'); p.t(870, 82, f'{n} payments', 46, (255, 120, 96), a='rm'); p.ln((50, 146, 870, 146), (74, 68, 60), 2)
+        for d in range(1, 31): c, r = (d-1) % 7, (d-1)//7; p.rr(34+c*cw, y0-50+r*132, 34+c*cw+cw-10, y0-50+r*132+122, 20, (44, 43, 48)); p.t(50+c*cw, y0-26+r*132, str(d), 27, GY, 'inter')
+    put(x, card(f'cal{n}', 920, 860, paint, 48), W/2, 990, .8+.2*k, 1); [_c.pop(q) for q in [q for q in _c if str(q).startswith('cal')][:-1]]
+    for j, (d, s) in enumerate(D.items()):
+        t = 5+j*4; q = (f-t)/7
+        if q < 0: continue
+        nm, v, ic, col = SUB12[s]; c, r = (d-1) % 7, (d-1)//7; z = .8+.2*k; cx, cy = W/2+(34+c*cw+(cw-10)/2-460)*z, 990+(y0-50+r*132+61-430)*z; e = out(q); put(x, card(f'cc{s}', 112, 122, lambda p, ic=ic, col=col, v=v: (icon12(p, ic, 56, 44, 29, col), p.t(56, 98, '$'+v, 34, OFF, a='mm', fit=102)), 20, (74, 30, 26), RED, 255), cx, cy-150*(1-e), z*(1.9-.9*e), clamp(q*3), 14*(1-e), 0, 0, .7)
+    return x
+SUM12 = [(0, 1), (6, 18), (5, 8), (8, 6), (1, 1), (7, 14), (9, 5), (3, 1), (2, 1), (4, 1)]; TOT12 = sum(float(SUB12[s][1])*n for s, n in SUM12)      # 14.99 + 135 + 47.92 + 147 + 10.99 + 49 + 59 + 12.99 + 9.99 + 2.99 = 489.87
+def g_sum(f):
+    """Ten small numbers, then one big one that eats the budget."""
+    x = bg(f+40, GOLD, 1.1); z = 1+.0009*f; T0 = 56; p = ss(T0, T0+44, f); k = spring((f-T0+4)/18)
+    if f > T0-4:
+        R = 250; L = np.zeros((H, W), np.uint8); cy = 890; cv2.ellipse(L, (W//2, cy), (int(R*z), int(R*z)), 0, 0, 360, 255, 30, cv2.LINE_AA); x += (np.array([54, 50, 50], np.float32)-x)*(L.astype(np.float32)/255*clamp((f-T0+4)/6))[..., None]; L[:] = 0; cv2.ellipse(L, (W//2, cy), (int(R*z), int(R*z)), -90, 0, 360*.92*p, 255, 30, cv2.LINE_AA); m = L.astype(np.float32)/255; col = np.array([a+(b-a)*p for a, b in zip(GOLD, RED)][::-1], np.float32); x += (cv2.GaussianBlur(cv2.resize(m, None, fx=.25, fy=.25), (0, 0), 9).repeat(4, 0).repeat(4, 1)*.6)[..., None]*col; x += (col-x)*m[..., None]
+        v = sum(float(SUB12[s][1])*n*ss(T0+j*4, T0+j*4+9, f) for j, (s, n) in enumerate(SUM12)); txt(x, usd(v), 146, W/2, cy-10, tuple(int(a+(b-a)*p) for a, b in zip(OFF, RED)), 'interb', clamp((f-T0+2)/5), z*(1+.08*math.exp(-((f-T0-46)/4)**2))); txt(x, 'every month', 50, W/2, cy+104, GY, 'inter', clamp((f-T0)/6))
+        a = ss(T0+26, T0+33, f); pb = ss(T0+30, T0+50, f); txt(x, 'Your budget', 50, 150, 1262, OFF, 'interb', a, 1, 'lm'); q = 1-.86*pb; bar(x, 150, 1306, 930, 1366, (46, 45, 49), 0, a); bar(x, 150, 1306, 150+780*q, 1366, tuple(int(m+(n-m)*pb) for m, n in zip(GREEN, RED)), .8, a)
+    for j, (s, n) in enumerate(SUM12):
+        nm, v, ic, c = SUB12[s]; col, row = (j % 2, j//2); X, Y = 304+col*472, 650+row*176; t = 1+j*3.4; q = spring((f-t)/12); u = ss(T0+j*4-9, T0+j*4+4, f)
+        if f < t or u >= 1: continue
+        put(x, card(f's{j}', 450, 166, lambda p, nm=nm, v=v, ic=ic, c=c, n=n: (icon12(p, ic, 68, 83, 42, c), p.t(128, 56, nm, 38, GY, 'inter', fit=300), p.t(128, 112, '$'+v, 58, OFF), n > 1 and p.t(422, 114, f'×{n}', 42, GOLD, a='rm')), 34, edge=(120, 112, 100), ea=130), X+(W/2-X)*u, Y+(890-Y)*u-60*math.sin(math.pi*u), (.6+.4*q)*(1-.75*u), clamp((f-t+1)/3)*(1-ss(.75, 1, u)), 8*u*(-1)**j)
+    return x
+def storm12(f):
+    """The phone lights up with everything at once."""
+    x = bg(f, GOLD, .9); put(x, card('phone', 640, 1240, lambda p: (p.rr(14, 14, 626, 1226, 74, (9, 9, 11)), p.rr(240, 40, 400, 72, 16, (30, 30, 33)), p.t(320, 190, '8:42', 130, OFF, 'inter', 'mm')), 88, (44, 44, 48)), W/2, 1140, .90+.0015*f, 1, 0, -10+.5*f); T = [-6+j*2.6 for j in range(12)]
+    for j in range(12):
+        q = spring((f-T[j])/9); d = sum(clamp((f-u)/4) for u in T[j+1:])
+        if f >= T[j]: put(x, n12(j*3+5), W/2+14*math.sin(j*2.1), 860+d*128-170*(1-q), .72+.24*q, clamp((f-T[j]+1)/3)*(1 if d < 3.4 else clamp(4.6-d)), 1.8*math.sin(j*1.7), 0, 0, .8)
+    return x
 G = {k: v for k, v in globals().items() if k.startswith('g_')}
 def snug(g, k, cy=1010): return lambda f: cv2.warpAffine(g(f), np.float32([[k, 0, W/2*(1-k)], [0, k, cy*(1-k)]]), (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT)      # tall cards: clear of the title above and the subtitle below
 for _n, _k in (('g_dash', .89), ('g_total', .90), ('g_cancel', .92), ('g_build', .95)): G[_n] = snug(G[_n], _k)
 G['g_notes'] = snug(G['g_notes'], .93, 1200)
+G['g_storm'] = lambda f: storm12(f)
