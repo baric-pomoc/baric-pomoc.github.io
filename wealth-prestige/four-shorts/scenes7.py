@@ -8,11 +8,11 @@ def n_wallet():
     """Almost nothing left: an open wallet, one small note, three coins."""
     world('lobby', .16, .8, bg=(.014, .010, .007)); box(3, 3, .05, dkw(), (0, 0, -.025)); le = mat('lea', (.085, .038, .018), .42, coat=.15); bump(le, 420, .35, 'ShaderNodeTexVoronoi', .0006); li = mat('lin', (.045, .022, .012), .6); st = mat('sti', (.55, .36, .18), .7)
     for s in (-1, 1):
-        e = empty((0, 0, .004), (0, rad(-s*5), 0)); O = [box(.108, .092, .005, le, (s*.055, 0, .0025), bev=.002)]
+        e = empty((0, 0, .0003), (0, rad(-s*1.2), 0)); O = [box(.108, .092, .005, le, (s*.055, 0, .0025), bev=.002)]
         for j in range(3): O.append(box(.096, .060-.017*j, .0022, le if j % 2 == 0 else li, (s*.056, -.012-.0085*j, .0062+.0021*j), bev=.0008)); O.append(box(.090, .0005, .0004, st, (s*.056, .0155-.017*j, .0076+.0021*j)))
         O += [box(.0006, .0026, .0006, st, (s*.1055, -.040+.0055*k, .0052)) for k in range(15)]+[box(.0026, .0006, .0006, st, (s*(.006+.0055*k), y, .0052)) for k in range(18) for y in (-.0435, .0435)]; under(e, O)
-    c = mat('cd', (.50, .50, .52), .35, .5); e = empty((.056, .024, .0085), (0, rad(-5), rad(1.5))); under(e, [box(.0856, .020, .0009, c, (0, 0, 0), bev=.0004)])
-    nt = imgmat('nt', TX+'note1.png', .8); p = plane(.150, .0635, nt, (-.062, .052, .0125), (rad(3), rad(3), rad(7))); sub = None
+    c = mat('cd', (.50, .50, .52), .35, .5); e = empty((.056, .024, .0015), (0, rad(-1.2), rad(1.5))); under(e, [box(.0856, .020, .0009, c, (0, 0, 0), bev=.0004)])
+    nt = imgmat('nt', TX+'note1.png', .8); p = plane(.150, .0635, nt, (-.062, .052, .0064), (rad(-6), rad(1), rad(7))); sub = None
     g = gold(.28); K = [(.045, -.082, .2), (.072, -.094, 1.1), (.10, -.072, 2.0)]
     for i, (x, y, a) in enumerate(K):
         o = lathe([(0, 0), (.0115, 0), (.012, .0004), (.012, .0016), (.0115, .002), (0, .0018)], g if i != 1 else mat('sil', (.62, .62, .63), .28, 1), 64, (x, y, .0002))
