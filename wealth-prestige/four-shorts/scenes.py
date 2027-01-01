@@ -174,9 +174,9 @@ if __name__ == '__main__':
     n, out, sca, smp = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]); fr = []
     for a in sys.argv[5:]:
         if '-' in a: r, _, st = a.partition(':'); x, y = map(int, r.split('-')); fr += range(x, y, int(st or 1))
-        else: fr.append(int(a))
+        else: fr.append(float(a) if '.' in a else int(a))      # 12.345 = a moment between two frames
     reset(); SHOTS[n](); s = sc(); import wide; wide.apply(n); s.render.resolution_percentage = sca; s.cycles.samples = smp; s.cycles.adaptive_threshold = float(os.environ.get('NOISE', .08)); os.makedirs(out, exist_ok=True); s.render.threads_mode = 'FIXED'; s.render.threads = int(os.environ.get('THR', 4))
     for f in fr:
-        p = f'{out}/{n}_{f:04d}.png'
+        p = f'{out}/{n}_{f:08.3f}.png' if isinstance(f, float) else f'{out}/{n}_{f:04d}.png'
         if os.path.exists(p) and not os.environ.get('FORCE'): continue
-        t = time.time(); s.frame_set(f); s.render.filepath = p+'.tmp.png'; bpy.ops.render.render(write_still=True); os.rename(p+'.tmp.png', p); print(f'>> {n} {f} {time.time()-t:.1f}s', flush=True)
+        t = time.time(); s.frame_set(int(f), subframe=f-int(f)); s.render.filepath = p+'.tmp.png'; bpy.ops.render.render(write_still=True); os.rename(p+'.tmp.png', p); print(f'>> {n} {f} {time.time()-t:.1f}s', flush=True)
